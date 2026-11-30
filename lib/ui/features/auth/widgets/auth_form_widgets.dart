@@ -160,11 +160,15 @@ class AuthSocialButton extends StatelessWidget {
                     leading!,
                     const SizedBox(width: 10),
                   ],
-                  Text(
-                    label,
-                    style: GoogleFonts.beVietnamPro(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.beVietnamPro(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
                     ),
                   ),
                 ],
@@ -214,16 +218,26 @@ class GoogleSignInButton extends StatelessWidget {
   const GoogleSignInButton({
     required this.loading,
     required this.onPressed,
+    this.register = false,
+    this.webButton,
     super.key,
   });
 
   final bool loading;
   final VoidCallback? onPressed;
+  final bool register;
+  final Widget? webButton;
 
   @override
   Widget build(BuildContext context) {
+    if (webButton != null && !loading) {
+      return KeyedSubtree(
+        key: ValueKey('gis-web-${register ? 'signup' : 'signin'}'),
+        child: webButton!,
+      );
+    }
     return AuthSocialButton(
-      label: 'Tiếp tục với Google',
+      label: register ? 'Đăng ký với Google' : 'Tiếp tục với Google',
       loading: loading,
       onPressed: onPressed,
       leading: Container(

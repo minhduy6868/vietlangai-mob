@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../wiring.dart';
 import 'api_client.dart';
+import 'google_auth_stub.dart'
+    if (dart.library.js_interop) 'google_auth_web.dart' as web_button;
 
 class GoogleAuthUnavailable implements Exception {
   GoogleAuthUnavailable(this.message);
@@ -14,28 +17,49 @@ class GoogleAuthUnavailable implements Exception {
 }
 
 String? _initializedClientId;
-Future<void>? _initFuture;
 
-Future<void> _ensureInitialized(GoogleSignIn google, String clientId) {
-  if (_initializedClientId == clientId && _initFuture != null) {
-    return _initFuture!;
-  }
-  _initializedClientId = clientId;
-  _initFuture = google.initialize(clientId: clientId);
-  return _initFuture!;
-}
-
-/// Returns a Google ID token or OAuth2 access token for `/v1/auth/google`.
-Future<String> signInWithGoogleIdToken({ApiClient? api}) async {
+Future<String> resolveGoogleClientId({ApiClient? api}) async {
   var clientId = googleClientId.trim();
   if (clientId.isEmpty && api != null) {
     try {
-      clientId = await api.guard(api.googleClientIdConfig());
+      clientId = (await api.guard(api.googleClientIdConfig())).trim();
     } catch (_) {
       clientId = '';
     }
   }
+  return clientId;
+}
+
+Future<bool> initializeGoogleAuth({ApiClient? api}) async {
+  final clientId = await resolveGoogleClientId(api: api);
   if (clientId.isEmpty) {
+    return false;
+  }
+  if (_initializedClientId != clientId) {
+    // Web uses clientId (asserts serverClientId == null); Android requires serverClientId.
+    if (kIsWeb) {
+      await GoogleSignIn.instance.initialize(clientId: clientId);
+    } else {
+      await GoogleSignIn.instance.initialize(serverClientId: clientId);
+    }
+    _initializedClientId = clientId;
+  }
+  return true;
+}
+
+bool get googleSupportsNativeAuthenticate =>
+    GoogleSignIn.instance.supportsAuthenticate();
+
+Stream<GoogleSignInAuthenticationEvent> get googleAuthEvents =>
+    GoogleSignIn.instance.authenticationEvents;
+
+Widget? buildGoogleWebButton({required bool isRegister}) =>
+    web_button.buildGoogleWebSignInButton(isRegister: isRegister);
+
+/// Returns a Google ID token or OAuth access token for `/v1/auth/google`.
+Future<String> signInWithGoogleIdToken({ApiClient? api}) async {
+  final ready = await initializeGoogleAuth(api: api);
+  if (!ready) {
     throw GoogleAuthUnavailable(
       'Chưa cấu hình Google Web Client ID (GOOGLE_CLIENT_IDS trên máy chủ). Hãy thêm Client ID từ Google Cloud Console.',
     );
@@ -43,40 +67,33 @@ Future<String> signInWithGoogleIdToken({ApiClient? api}) async {
 
   final google = GoogleSignIn.instance;
   try {
-    await _ensureInitialized(google, clientId);
-    if (kIsWeb || !google.supportsAuthenticate()) {
-      final authz = await google.authorizationClient.authorizeScopes(
-        const ['email', 'profile', 'openid'],
+    if (google.supportsAuthenticate()) {
+      final account = await google.authenticate(
+        scopeHint: const ['email', 'profile'],
       );
-      final token = authz.accessToken.trim();
-      if (token.isEmpty) {
-        throw GoogleAuthUnavailable('Google không trả về access token.');
+      final token = account.authentication.idToken;
+      if (token == null || token.isEmpty) {
+        throw GoogleAuthUnavailable('Google không trả về id_token.');
       }
       return token;
     }
 
-    final account = await google.authenticate(
-      scopeHint: const ['email', 'profile'],
+    // Fallback for platforms (Web) where authenticate() is unsupported.
+    final authz = await google.authorizationClient.authorizeScopes(
+      const ['openid', 'email', 'profile'],
     );
-    final token = account.authentication.idToken?.trim();
-    if (token == null || token.isEmpty) {
-      throw GoogleAuthUnavailable('Google không trả về id_token.');
+    if (authz.accessToken.isEmpty) {
+      throw GoogleAuthUnavailable('Google không trả về token xác thực.');
     }
-    return token;
-  } on GoogleSignInException catch (exc) {
-    switch (exc.code) {
-      case GoogleSignInExceptionCode.canceled:
-        throw GoogleAuthUnavailable('Bạn đã hủy đăng nhập Google.');
-      case GoogleSignInExceptionCode.uiUnavailable:
-        throw GoogleAuthUnavailable(
-          'Trình duyệt đang chặn cửa sổ bật lên (pop-up) Google. Hãy cho phép pop-up và thử lại.',
-        );
-      default:
-        throw GoogleAuthUnavailable(
-          exc.description?.isNotEmpty == true
-              ? 'Đăng nhập Google thất bại: ${exc.description}'
-              : 'Đăng nhập Google thất bại (${exc.code.name}).',
-        );
+    return authz.accessToken;
+  } on GoogleSignInException catch (error) {
+    if (error.code == GoogleSignInExceptionCode.canceled) {
+      throw GoogleAuthUnavailable('Bạn đã hủy đăng nhập Google.');
     }
+    throw GoogleAuthUnavailable(
+      error.description?.isNotEmpty == true
+          ? 'Lỗi đăng nhập Google (${error.code.name}): ${error.description}'
+          : 'Không thể đăng nhập bằng Google (${error.code.name}).',
+    );
   }
 }

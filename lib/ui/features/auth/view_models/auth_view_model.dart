@@ -61,28 +61,65 @@ class AuthViewModel extends Notifier<void> {
     }
   }
 
-  Future<AuthActionResult> submitGoogle({required String emailFallback}) async {
+  Future<AuthActionResult> submitGoogle({
+    required String emailFallback,
+    bool isRegister = false,
+  }) async {
     final api = ref.read(apiClientProvider);
     try {
-      final idToken = await signInWithGoogleIdToken(api: api);
-      final tokens = await api.guard(api.loginWithGoogle(idToken));
-      await ref.read(tokenStoreProvider).save(tokens);
-      final user = await api.guard(api.me());
-      await ref.read(sessionProfileProvider.notifier).save(
-            id: user.id,
-            displayName: user.displayName,
-            email: user.email.isEmpty ? emailFallback : user.email,
-            role: user.role,
-          );
-      await ref.read(authSessionProvider.notifier).markAuthenticated(user);
-      return AuthActionResult.success(
-        message: 'Đăng nhập Google thành công',
-        role: user.role,
-        isGoogle: true,
+      final token = await signInWithGoogleIdToken(api: api);
+      return await _completeGoogleAuth(
+        api,
+        token,
+        emailFallback: emailFallback,
+        isRegister: isRegister,
       );
     } catch (error) {
       return AuthActionResult.failure(error.toString());
     }
+  }
+
+  Future<AuthActionResult> submitGoogleToken({
+    required String idToken,
+    required String emailFallback,
+    bool isRegister = false,
+  }) async {
+    final api = ref.read(apiClientProvider);
+    try {
+      return await _completeGoogleAuth(
+        api,
+        idToken,
+        emailFallback: emailFallback,
+        isRegister: isRegister,
+      );
+    } catch (error) {
+      return AuthActionResult.failure(error.toString());
+    }
+  }
+
+  Future<AuthActionResult> _completeGoogleAuth(
+    dynamic api,
+    String token, {
+    required String emailFallback,
+    required bool isRegister,
+  }) async {
+    final tokens = await api.guard(api.loginWithGoogle(token));
+    await ref.read(tokenStoreProvider).save(tokens);
+    final user = await api.guard(api.me());
+    await ref.read(sessionProfileProvider.notifier).save(
+          id: user.id,
+          displayName: user.displayName,
+          email: user.email.isEmpty ? emailFallback : user.email,
+          role: user.role,
+        );
+    await ref.read(authSessionProvider.notifier).markAuthenticated(user);
+    return AuthActionResult.success(
+      message: isRegister
+          ? 'Đăng ký Google thành công'
+          : 'Đăng nhập Google thành công',
+      role: user.role,
+      isGoogle: true,
+    );
   }
 }
 

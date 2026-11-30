@@ -106,9 +106,9 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
 
   String _capabilityTag(String code) {
     return switch (code) {
-      'tyz' || 'rad' || 'khm' || 'zho' || 'lao' || 'en' => 'AI',
-      'bdq' || 'mtq' || 'jra' => 'Kho câu',
-      'cjm' || 'hmn' => 'Học liệu',
+      'tyz' || 'rad' || 'khm' || 'zho' || 'lao' || 'tha' || 'yue' || 'shn' || 'en' => 'AI',
+      'bdq' || 'mtq' || 'jra' || 'cjm' => 'Kho câu',
+      'hmn' => 'Học liệu',
       _ => '',
     };
   }
@@ -135,6 +135,20 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
           ('Sức khỏe', 'Hôm nay bạn có khỏe không?'),
           ('Cảm ơn', 'Cảm ơn nhiều lắm.'),
         ],
+        'tha' => const [
+          ('Chào hỏi', 'Xin chào, hôm nay trời thật đẹp.'),
+          ('Hỏi thăm', 'Chúc bạn một ngày tốt lành và vui vẻ.'),
+          ('Cảm ơn', 'Cảm ơn bạn rất nhiều.'),
+        ],
+        'yue' => const [
+          ('Chào hỏi', 'Xin chào, rất vui được làm quen với bạn.'),
+          ('Ẩm thực', 'Chợ Bến Thành có nhiều món ăn rất ngon.'),
+          ('Cảm ơn', 'Cảm ơn sự giúp đỡ nhiệt tình của bạn.'),
+        ],
+        'shn' => const [
+          ('Chào hỏi', 'Xin chào bà con bản mường.'),
+          ('Cảm ơn', 'Cảm ơn nhiều lắm.'),
+        ],
         'bdq' || 'mtq' || 'jra' => const [
           ('Mùa màng', 'Hôm nay trời mát mẻ, bà con cùng nhau lên rẫy.'),
           ('Chào hỏi', 'Xin chào'),
@@ -142,7 +156,8 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
           ('Buôn làng', 'Mọi người mặc trang phục truyền thống và đánh chiêng.'),
         ],
         'cjm' => const [
-          ('Học liệu', 'Không'),
+          ('Đời sống', 'Lớp học im phăng phắc'),
+          ('Địa danh', 'Làng Gia pui'),
           ('Cảm ơn', 'Cảm ơn'),
         ],
         'hmn' => const [
@@ -171,6 +186,18 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
         ('Lời chào Lào', 'ສະບາຍດີ ທຸກຄົນ ຕອນເຊົ້າ'),
         ('Cảm ơn', 'ຂອບໃຈຫຼາຍໆ'),
       ],
+      'tha' => const [
+        ('Lời chào Thái', 'สวัสดีครับ ยินดีที่ได้รู้จัก'),
+        ('Cảm ơn', 'ขอบคุณมากครับ'),
+      ],
+      'yue' => const [
+        ('Lời chào Quảng Đông', '你好，好高興認識你。'),
+        ('Cảm ơn', '多謝晒你幫忙！'),
+      ],
+      'shn' => const [
+        ('Lời chào Shan', 'မႂ်ႇသုင်ၶႃႈ'),
+        ('Cảm ơn', 'ယိၼ်းၸူမ်းၶႃႈ'),
+      ],
       'rad' => const [
         ('Câu Ê Đê', 'Brei drei bi mguô̆p čiăng ƀơ̆ng boh taŏ.'),
         ('Đời sống', 'Hôm nay thời tiết rất đẹp.'),
@@ -178,6 +205,10 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
       'tyz' => const [
         ('Câu Tày', 'Ái chin mác rèo năm mạy.'),
         ('Hội thoại', 'Xin chào'),
+      ],
+      'cjm' => const [
+        ('Câu Chăm Latin', 'aduk bac gandeng krap'),
+        ('Địa danh Chăm', 'tanâh aia puei'),
       ],
       _ => const [
         ('Mẫu tiếng Việt', 'Chúc mọi người buổi sáng vui vẻ.'),

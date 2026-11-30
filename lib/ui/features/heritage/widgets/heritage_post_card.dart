@@ -47,9 +47,13 @@ const _translateChoices = <(String, String)>[
   ('khm', 'Khmer'),
   ('zho', 'Hoa'),
   ('lao', 'Lào'),
+  ('tha', 'Thái'),
+  ('yue', 'Quảng Đông'),
+  ('shn', 'Shan'),
   ('bdq', 'Ba Na'),
   ('mtq', 'Mường'),
   ('jra', 'Jrai'),
+  ('cjm', 'Chăm'),
   ('vi', 'Việt'),
   ('en', 'English'),
 ];

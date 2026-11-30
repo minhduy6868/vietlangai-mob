@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         applicationId = "vn.ngonsacviet.ngon_sac_viet"
-        minSdk = flutter.minSdkVersion
+        minSdk = maxOf(flutter.minSdkVersion, 23)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

@@ -1,10 +1,15 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:ngon_sac_viet/l10n/app_localizations.dart';
 
+import '../../../../data/services/google_auth.dart';
 import '../../../../data/wiring.dart';
 import '../../../core/app_feedback.dart';
 import '../../../core/app_theme.dart';
@@ -32,6 +37,7 @@ class _LoginViewState extends ConsumerState<LoginView>
   late bool _register;
   bool _loading = false;
   bool _googleLoading = false;
+  bool _googleWebReady = false;
   bool _remember = true;
   bool _acceptedTerms = false;
   String? _emailError;
@@ -41,6 +47,7 @@ class _LoginViewState extends ConsumerState<LoginView>
   String? _termsError;
 
   late final AnimationController _bgMotion;
+  StreamSubscription<GoogleSignInAuthenticationEvent>? _googleSub;
 
   @override
   void initState() {
@@ -50,6 +57,38 @@ class _LoginViewState extends ConsumerState<LoginView>
       vsync: this,
       duration: const Duration(seconds: 18),
     )..repeat(reverse: true);
+    if (kIsWeb) {
+      _googleSub = googleAuthEvents.listen(
+        _onGoogleAuthEvent,
+        onError: (_) {},
+      );
+      _prepareGoogleWeb();
+    }
+  }
+
+  Future<void> _prepareGoogleWeb() async {
+    final ready = await initializeGoogleAuth(api: ref.read(apiClientProvider));
+    if (!mounted || !ready) return;
+    if (!googleSupportsNativeAuthenticate) {
+      setState(() => _googleWebReady = true);
+    }
+  }
+
+  Future<void> _onGoogleAuthEvent(GoogleSignInAuthenticationEvent event) async {
+    if (event is! GoogleSignInAuthenticationEventSignIn || _googleLoading) {
+      return;
+    }
+    final idToken = event.user.authentication.idToken;
+    if (idToken == null || idToken.isEmpty) return;
+    setState(() => _googleLoading = true);
+    final result = await ref.read(authViewModelProvider.notifier).submitGoogleToken(
+          idToken: idToken,
+          emailFallback: event.user.email,
+          isRegister: _register,
+        );
+    if (!mounted) return;
+    setState(() => _googleLoading = false);
+    await _finishGoogleResult(result);
   }
 
   @override
@@ -62,6 +101,7 @@ class _LoginViewState extends ConsumerState<LoginView>
 
   @override
   void dispose() {
+    _googleSub?.cancel();
     _bgMotion.dispose();
     _email.dispose();
     _password.dispose();
@@ -183,8 +223,8 @@ class _LoginViewState extends ConsumerState<LoginView>
           SafeArea(
             child: Padding(
               padding: EdgeInsets.symmetric(
-                horizontal: wide ? 40 : 20,
-                vertical: wide ? 28 : 16,
+                horizontal: wide ? 40 : 12,
+                vertical: wide ? 28 : 12,
               ),
               child: Row(
                 children: [
@@ -241,6 +281,9 @@ class _LoginViewState extends ConsumerState<LoginView>
                           onSwitch: _switchMode,
                           onSubmit: _submit,
                           onGoogle: _google,
+                          googleWebButton: _googleWebReady
+                              ? buildGoogleWebButton(isRegister: _register)
+                              : null,
                           onFocusEmail: () => _emailFocus.requestFocus(),
                         ),
                       ),
@@ -294,9 +337,14 @@ class _LoginViewState extends ConsumerState<LoginView>
     setState(() => _googleLoading = true);
     final result = await ref.read(authViewModelProvider.notifier).submitGoogle(
           emailFallback: _email.text.trim(),
+          isRegister: _register,
         );
     if (!mounted) return;
     setState(() => _googleLoading = false);
+    await _finishGoogleResult(result);
+  }
+
+  Future<void> _finishGoogleResult(AuthActionResult result) async {
     if (result.ok) {
       showAppSnack(context, result.message!, tone: AppFeedbackTone.success);
       final next = GoRouterState.of(context).uri.queryParameters['next'];
@@ -405,6 +453,7 @@ class _AuthCard extends StatelessWidget {
     required this.onSwitch,
     required this.onSubmit,
     required this.onGoogle,
+    this.googleWebButton,
     required this.onFocusEmail,
   });
 
@@ -431,6 +480,7 @@ class _AuthCard extends StatelessWidget {
   final ValueChanged<bool> onSwitch;
   final VoidCallback onSubmit;
   final VoidCallback onGoogle;
+  final Widget? googleWebButton;
   final VoidCallback onFocusEmail;
 
   @override
@@ -462,9 +512,17 @@ class _AuthCard extends StatelessWidget {
             },
             child: KeyedSubtree(
               key: ValueKey(register ? 'register' : 'login'),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(28, 22, 28, 24),
-                child: SingleChildScrollView(
+              child: Builder(
+                builder: (context) {
+                  final compact = MediaQuery.sizeOf(context).width < 520;
+                  return Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      compact ? 18 : 28,
+                      compact ? 18 : 22,
+                      compact ? 18 : 28,
+                      compact ? 18 : 24,
+                    ),
+                    child: SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -496,7 +554,7 @@ class _AuthCard extends StatelessWidget {
                           color: const Color(0xFF6D5C54),
                         ),
                       ),
-                      const SizedBox(height: 22),
+                      const SizedBox(height: 16),
                       if (register) ...[
                         AuthLightField(
                           controller: name,
@@ -506,7 +564,7 @@ class _AuthCard extends StatelessWidget {
                           errorText: nameError,
                           textInputAction: TextInputAction.next,
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 10),
                       ],
                       AuthLightField(
                         controller: email,
@@ -518,7 +576,7 @@ class _AuthCard extends StatelessWidget {
                         focusNode: emailFocus,
                         textInputAction: TextInputAction.next,
                       ),
-                      const SizedBox(height: 14),
+                      SizedBox(height: register ? 10 : 14),
                       AuthLightField(
                         controller: password,
                         label: 'Mật khẩu',
@@ -534,7 +592,7 @@ class _AuthCard extends StatelessWidget {
                         },
                       ),
                       if (register) ...[
-                        const SizedBox(height: 14),
+                        SizedBox(height: register ? 10 : 14),
                         AuthLightField(
                           controller: confirm,
                           label: 'Xác nhận mật khẩu',
@@ -652,6 +710,8 @@ class _AuthCard extends StatelessWidget {
                       const SizedBox(height: 14),
                       GoogleSignInButton(
                         loading: googleLoading,
+                        register: register,
+                        webButton: googleWebButton,
                         onPressed: busy ? null : onGoogle,
                       ),
                       const SizedBox(height: 10),
@@ -704,6 +764,8 @@ class _AuthCard extends StatelessWidget {
                     ],
                   ),
                 ),
+              );
+                },
               ),
             ),
           ),
