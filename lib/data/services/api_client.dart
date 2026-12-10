@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../domain/models/heritage_post.dart';
 import '../../domain/models/models.dart';
+import '../../domain/models/quiz_result.dart';
 
 class ApiException implements Exception {
   ApiException(this.message, {this.status});
@@ -289,7 +290,20 @@ class ApiClient {
     return Contribution.fromJson(response.data!);
   }
 
+  Future<Lesson> getLesson(String lessonId) async {
+    final response = await _dio.get<Map<String, dynamic>>('/v1/lessons/$lessonId');
+    return Lesson.fromJson(_map(response.data!));
+  }
+
   Future<QuizScore> submitQuiz(String lessonId, Map<String, String> answers) async {
+    final detailed = await submitQuizDetailed(lessonId, answers);
+    return QuizScore(score: detailed.score, total: detailed.total);
+  }
+
+  Future<({int score, int total, List<QuizItemResult> results})> submitQuizDetailed(
+    String lessonId,
+    Map<String, String> answers,
+  ) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/v1/lessons/$lessonId/quiz',
       data: {
@@ -298,7 +312,21 @@ class ApiClient {
             .toList(),
       },
     );
-    return QuizScore.fromJson(response.data!);
+    final data = response.data!;
+    final raw = data['results'] as List<dynamic>? ?? const [];
+    return (
+      score: (data['score'] as num?)?.toInt() ?? 0,
+      total: (data['total'] as num?)?.toInt() ?? 0,
+      results: raw
+          .whereType<Map>()
+          .map((row) => QuizItemResult.fromJson(Map<String, dynamic>.from(row)))
+          .toList(),
+    );
+  }
+
+  Future<Map<String, dynamic>> myLessonProgress() async {
+    final response = await _dio.get<Map<String, dynamic>>('/v1/lessons/progress/me');
+    return response.data!;
   }
 
   Future<List<HeritagePost>> listHeritagePosts({
