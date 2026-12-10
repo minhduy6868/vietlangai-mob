@@ -94,6 +94,11 @@ Future<void> showAppAlert(
       ),
       actions: [
         FilledButton(
+          style: tone == AppFeedbackTone.error
+              ? FilledButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                )
+              : null,
           onPressed: () => Navigator.of(context).pop(),
           child: Text(confirmLabel),
         ),
@@ -148,4 +153,47 @@ Future<bool> showAppConfirm(
     ),
   );
   return result ?? false;
+}
+
+bool _isWideLayout(BuildContext context) =>
+    MediaQuery.sizeOf(context).width >= 720;
+
+/// Desktop: centered dialog. Mobile: bottom sheet.
+Future<T?> showAppPanel<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  double maxWidth = 480,
+  double maxHeightFraction = 0.85,
+  bool isScrollControlled = true,
+}) {
+  if (_isWideLayout(context)) {
+    return showDialog<T>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) {
+        final size = MediaQuery.sizeOf(dialogContext);
+        final height = size.height * maxHeightFraction;
+        return Dialog(
+          alignment: Alignment.center,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          clipBehavior: Clip.antiAlias,
+          child: SizedBox(
+            width: maxWidth.clamp(280, size.width - 48),
+            height: height,
+            child: builder(dialogContext),
+          ),
+        );
+      },
+    );
+  }
+
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: isScrollControlled,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: builder,
+  );
 }
