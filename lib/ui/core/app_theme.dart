@@ -112,7 +112,18 @@ class AppTheme {
         side: const BorderSide(color: lightCardBorder),
         backgroundColor: lightSurface,
         selectedColor: const Color(0xFFFCE9E7),
-        labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+        disabledColor: lightSurface,
+        checkmarkColor: primaryColor,
+        labelStyle: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF2D1815),
+        ),
+        secondaryLabelStyle: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFF5C1A14),
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -227,7 +238,18 @@ class AppTheme {
         side: const BorderSide(color: darkCardBorder),
         backgroundColor: darkSurface,
         selectedColor: const Color(0xFF4C1814),
-        labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+        disabledColor: darkSurface,
+        checkmarkColor: const Color(0xFFFFDAD6),
+        labelStyle: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFFE8E0D8),
+        ),
+        secondaryLabelStyle: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFFFFDAD6),
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(

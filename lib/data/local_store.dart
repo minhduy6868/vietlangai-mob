@@ -90,6 +90,10 @@ class LocalStore {
     return _box.put('contributions', contribution.clientId, contribution.toJson());
   }
 
+  Future<void> deleteContribution(String clientId) {
+    return _box.delete('contributions', clientId);
+  }
+
   Future<List<Contribution>> contributions() async =>
       (await _box.all('contributions')).map(Contribution.fromJson).toList();
 
