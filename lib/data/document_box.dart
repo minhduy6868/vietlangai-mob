@@ -1,5 +1,6 @@
 abstract class DocumentBox {
   Future<void> put(String collection, String id, Map<String, dynamic> json);
+  Future<void> delete(String collection, String id);
   Future<List<Map<String, dynamic>>> all(String collection);
   Future<void> clear(String collection);
   Future<void> setMeta(String key, String value);
@@ -13,6 +14,11 @@ class MemoryDocumentBox implements DocumentBox {
   @override
   Future<void> put(String collection, String id, Map<String, dynamic> json) async {
     _rows.putIfAbsent(collection, () => {})[id] = json;
+  }
+
+  @override
+  Future<void> delete(String collection, String id) async {
+    _rows[collection]?.remove(id);
   }
 
   @override
