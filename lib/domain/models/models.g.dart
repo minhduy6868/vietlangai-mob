@@ -171,6 +171,9 @@ _Contribution _$ContributionFromJson(Map<String, dynamic> json) =>
       note: json['note'] as String?,
       status: json['status'] as String? ?? 'pending',
       reviewNote: json['review_note'] as String?,
+      createdAt: json['created_at'] as String?,
+      updatedAt: json['updated_at'] as String?,
+      contributorName: json['contributor_name'] as String?,
     );
 
 Map<String, dynamic> _$ContributionToJson(_Contribution instance) =>
@@ -185,6 +188,9 @@ Map<String, dynamic> _$ContributionToJson(_Contribution instance) =>
       'note': instance.note,
       'status': instance.status,
       'review_note': instance.reviewNote,
+      'created_at': instance.createdAt,
+      'updated_at': instance.updatedAt,
+      'contributor_name': instance.contributorName,
     };
 
 _TranslationStep _$TranslationStepFromJson(Map<String, dynamic> json) =>

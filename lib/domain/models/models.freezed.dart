@@ -1994,7 +1994,7 @@ as List<QuizQuestion>,
 /// @nodoc
 mixin _$Contribution {
 
- String get clientId; String get languageCode; String get sourceLang; String get targetLang; String get sourceText; String get targetText; String? get id; String? get note; String get status; String? get reviewNote;
+ String get clientId; String get languageCode; String get sourceLang; String get targetLang; String get sourceText; String get targetText; String? get id; String? get note; String get status; String? get reviewNote; String? get createdAt; String? get updatedAt; String? get contributorName;
 /// Create a copy of Contribution
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2007,16 +2007,16 @@ $ContributionCopyWith<Contribution> get copyWith => _$ContributionCopyWithImpl<C
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Contribution&&(identical(other.clientId, clientId) || other.clientId == clientId)&&(identical(other.languageCode, languageCode) || other.languageCode == languageCode)&&(identical(other.sourceLang, sourceLang) || other.sourceLang == sourceLang)&&(identical(other.targetLang, targetLang) || other.targetLang == targetLang)&&(identical(other.sourceText, sourceText) || other.sourceText == sourceText)&&(identical(other.targetText, targetText) || other.targetText == targetText)&&(identical(other.id, id) || other.id == id)&&(identical(other.note, note) || other.note == note)&&(identical(other.status, status) || other.status == status)&&(identical(other.reviewNote, reviewNote) || other.reviewNote == reviewNote));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Contribution&&(identical(other.clientId, clientId) || other.clientId == clientId)&&(identical(other.languageCode, languageCode) || other.languageCode == languageCode)&&(identical(other.sourceLang, sourceLang) || other.sourceLang == sourceLang)&&(identical(other.targetLang, targetLang) || other.targetLang == targetLang)&&(identical(other.sourceText, sourceText) || other.sourceText == sourceText)&&(identical(other.targetText, targetText) || other.targetText == targetText)&&(identical(other.id, id) || other.id == id)&&(identical(other.note, note) || other.note == note)&&(identical(other.status, status) || other.status == status)&&(identical(other.reviewNote, reviewNote) || other.reviewNote == reviewNote)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.contributorName, contributorName) || other.contributorName == contributorName));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,clientId,languageCode,sourceLang,targetLang,sourceText,targetText,id,note,status,reviewNote);
+int get hashCode => Object.hash(runtimeType,clientId,languageCode,sourceLang,targetLang,sourceText,targetText,id,note,status,reviewNote,createdAt,updatedAt,contributorName);
 
 @override
 String toString() {
-  return 'Contribution(clientId: $clientId, languageCode: $languageCode, sourceLang: $sourceLang, targetLang: $targetLang, sourceText: $sourceText, targetText: $targetText, id: $id, note: $note, status: $status, reviewNote: $reviewNote)';
+  return 'Contribution(clientId: $clientId, languageCode: $languageCode, sourceLang: $sourceLang, targetLang: $targetLang, sourceText: $sourceText, targetText: $targetText, id: $id, note: $note, status: $status, reviewNote: $reviewNote, createdAt: $createdAt, updatedAt: $updatedAt, contributorName: $contributorName)';
 }
 
 
@@ -2027,7 +2027,7 @@ abstract mixin class $ContributionCopyWith<$Res>  {
   factory $ContributionCopyWith(Contribution value, $Res Function(Contribution) _then) = _$ContributionCopyWithImpl;
 @useResult
 $Res call({
- String clientId, String languageCode, String sourceLang, String targetLang, String sourceText, String targetText, String? id, String? note, String status, String? reviewNote
+ String clientId, String languageCode, String sourceLang, String targetLang, String sourceText, String targetText, String? id, String? note, String status, String? reviewNote, String? createdAt, String? updatedAt, String? contributorName
 });
 
 
@@ -2044,7 +2044,7 @@ class _$ContributionCopyWithImpl<$Res>
 
 /// Create a copy of Contribution
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? clientId = null,Object? languageCode = null,Object? sourceLang = null,Object? targetLang = null,Object? sourceText = null,Object? targetText = null,Object? id = freezed,Object? note = freezed,Object? status = null,Object? reviewNote = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? clientId = null,Object? languageCode = null,Object? sourceLang = null,Object? targetLang = null,Object? sourceText = null,Object? targetText = null,Object? id = freezed,Object? note = freezed,Object? status = null,Object? reviewNote = freezed,Object? createdAt = freezed,Object? updatedAt = freezed,Object? contributorName = freezed,}) {
   return _then(_self.copyWith(
 clientId: null == clientId ? _self.clientId : clientId // ignore: cast_nullable_to_non_nullable
 as String,languageCode: null == languageCode ? _self.languageCode : languageCode // ignore: cast_nullable_to_non_nullable
@@ -2056,6 +2056,9 @@ as String,id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_null
 as String?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
 as String?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as String,reviewNote: freezed == reviewNote ? _self.reviewNote : reviewNote // ignore: cast_nullable_to_non_nullable
+as String?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as String?,contributorName: freezed == contributorName ? _self.contributorName : contributorName // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -2141,10 +2144,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String clientId,  String languageCode,  String sourceLang,  String targetLang,  String sourceText,  String targetText,  String? id,  String? note,  String status,  String? reviewNote)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String clientId,  String languageCode,  String sourceLang,  String targetLang,  String sourceText,  String targetText,  String? id,  String? note,  String status,  String? reviewNote,  String? createdAt,  String? updatedAt,  String? contributorName)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Contribution() when $default != null:
-return $default(_that.clientId,_that.languageCode,_that.sourceLang,_that.targetLang,_that.sourceText,_that.targetText,_that.id,_that.note,_that.status,_that.reviewNote);case _:
+return $default(_that.clientId,_that.languageCode,_that.sourceLang,_that.targetLang,_that.sourceText,_that.targetText,_that.id,_that.note,_that.status,_that.reviewNote,_that.createdAt,_that.updatedAt,_that.contributorName);case _:
   return orElse();
 
 }
@@ -2162,10 +2165,10 @@ return $default(_that.clientId,_that.languageCode,_that.sourceLang,_that.targetL
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String clientId,  String languageCode,  String sourceLang,  String targetLang,  String sourceText,  String targetText,  String? id,  String? note,  String status,  String? reviewNote)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String clientId,  String languageCode,  String sourceLang,  String targetLang,  String sourceText,  String targetText,  String? id,  String? note,  String status,  String? reviewNote,  String? createdAt,  String? updatedAt,  String? contributorName)  $default,) {final _that = this;
 switch (_that) {
 case _Contribution():
-return $default(_that.clientId,_that.languageCode,_that.sourceLang,_that.targetLang,_that.sourceText,_that.targetText,_that.id,_that.note,_that.status,_that.reviewNote);case _:
+return $default(_that.clientId,_that.languageCode,_that.sourceLang,_that.targetLang,_that.sourceText,_that.targetText,_that.id,_that.note,_that.status,_that.reviewNote,_that.createdAt,_that.updatedAt,_that.contributorName);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2182,10 +2185,10 @@ return $default(_that.clientId,_that.languageCode,_that.sourceLang,_that.targetL
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String clientId,  String languageCode,  String sourceLang,  String targetLang,  String sourceText,  String targetText,  String? id,  String? note,  String status,  String? reviewNote)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String clientId,  String languageCode,  String sourceLang,  String targetLang,  String sourceText,  String targetText,  String? id,  String? note,  String status,  String? reviewNote,  String? createdAt,  String? updatedAt,  String? contributorName)?  $default,) {final _that = this;
 switch (_that) {
 case _Contribution() when $default != null:
-return $default(_that.clientId,_that.languageCode,_that.sourceLang,_that.targetLang,_that.sourceText,_that.targetText,_that.id,_that.note,_that.status,_that.reviewNote);case _:
+return $default(_that.clientId,_that.languageCode,_that.sourceLang,_that.targetLang,_that.sourceText,_that.targetText,_that.id,_that.note,_that.status,_that.reviewNote,_that.createdAt,_that.updatedAt,_that.contributorName);case _:
   return null;
 
 }
@@ -2197,7 +2200,7 @@ return $default(_that.clientId,_that.languageCode,_that.sourceLang,_that.targetL
 @JsonSerializable()
 
 class _Contribution implements Contribution {
-  const _Contribution({required this.clientId, required this.languageCode, required this.sourceLang, required this.targetLang, required this.sourceText, required this.targetText, this.id, this.note, this.status = 'pending', this.reviewNote});
+  const _Contribution({required this.clientId, required this.languageCode, required this.sourceLang, required this.targetLang, required this.sourceText, required this.targetText, this.id, this.note, this.status = 'pending', this.reviewNote, this.createdAt, this.updatedAt, this.contributorName});
   factory _Contribution.fromJson(Map<String, dynamic> json) => _$ContributionFromJson(json);
 
 @override final  String clientId;
@@ -2210,6 +2213,9 @@ class _Contribution implements Contribution {
 @override final  String? note;
 @override@JsonKey() final  String status;
 @override final  String? reviewNote;
+@override final  String? createdAt;
+@override final  String? updatedAt;
+@override final  String? contributorName;
 
 /// Create a copy of Contribution
 /// with the given fields replaced by the non-null parameter values.
@@ -2224,16 +2230,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Contribution&&(identical(other.clientId, clientId) || other.clientId == clientId)&&(identical(other.languageCode, languageCode) || other.languageCode == languageCode)&&(identical(other.sourceLang, sourceLang) || other.sourceLang == sourceLang)&&(identical(other.targetLang, targetLang) || other.targetLang == targetLang)&&(identical(other.sourceText, sourceText) || other.sourceText == sourceText)&&(identical(other.targetText, targetText) || other.targetText == targetText)&&(identical(other.id, id) || other.id == id)&&(identical(other.note, note) || other.note == note)&&(identical(other.status, status) || other.status == status)&&(identical(other.reviewNote, reviewNote) || other.reviewNote == reviewNote));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Contribution&&(identical(other.clientId, clientId) || other.clientId == clientId)&&(identical(other.languageCode, languageCode) || other.languageCode == languageCode)&&(identical(other.sourceLang, sourceLang) || other.sourceLang == sourceLang)&&(identical(other.targetLang, targetLang) || other.targetLang == targetLang)&&(identical(other.sourceText, sourceText) || other.sourceText == sourceText)&&(identical(other.targetText, targetText) || other.targetText == targetText)&&(identical(other.id, id) || other.id == id)&&(identical(other.note, note) || other.note == note)&&(identical(other.status, status) || other.status == status)&&(identical(other.reviewNote, reviewNote) || other.reviewNote == reviewNote)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.contributorName, contributorName) || other.contributorName == contributorName));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,clientId,languageCode,sourceLang,targetLang,sourceText,targetText,id,note,status,reviewNote);
+int get hashCode => Object.hash(runtimeType,clientId,languageCode,sourceLang,targetLang,sourceText,targetText,id,note,status,reviewNote,createdAt,updatedAt,contributorName);
 
 @override
 String toString() {
-  return 'Contribution(clientId: $clientId, languageCode: $languageCode, sourceLang: $sourceLang, targetLang: $targetLang, sourceText: $sourceText, targetText: $targetText, id: $id, note: $note, status: $status, reviewNote: $reviewNote)';
+  return 'Contribution(clientId: $clientId, languageCode: $languageCode, sourceLang: $sourceLang, targetLang: $targetLang, sourceText: $sourceText, targetText: $targetText, id: $id, note: $note, status: $status, reviewNote: $reviewNote, createdAt: $createdAt, updatedAt: $updatedAt, contributorName: $contributorName)';
 }
 
 
@@ -2244,7 +2250,7 @@ abstract mixin class _$ContributionCopyWith<$Res> implements $ContributionCopyWi
   factory _$ContributionCopyWith(_Contribution value, $Res Function(_Contribution) _then) = __$ContributionCopyWithImpl;
 @override @useResult
 $Res call({
- String clientId, String languageCode, String sourceLang, String targetLang, String sourceText, String targetText, String? id, String? note, String status, String? reviewNote
+ String clientId, String languageCode, String sourceLang, String targetLang, String sourceText, String targetText, String? id, String? note, String status, String? reviewNote, String? createdAt, String? updatedAt, String? contributorName
 });
 
 
@@ -2261,7 +2267,7 @@ class __$ContributionCopyWithImpl<$Res>
 
 /// Create a copy of Contribution
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? clientId = null,Object? languageCode = null,Object? sourceLang = null,Object? targetLang = null,Object? sourceText = null,Object? targetText = null,Object? id = freezed,Object? note = freezed,Object? status = null,Object? reviewNote = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? clientId = null,Object? languageCode = null,Object? sourceLang = null,Object? targetLang = null,Object? sourceText = null,Object? targetText = null,Object? id = freezed,Object? note = freezed,Object? status = null,Object? reviewNote = freezed,Object? createdAt = freezed,Object? updatedAt = freezed,Object? contributorName = freezed,}) {
   return _then(_Contribution(
 clientId: null == clientId ? _self.clientId : clientId // ignore: cast_nullable_to_non_nullable
 as String,languageCode: null == languageCode ? _self.languageCode : languageCode // ignore: cast_nullable_to_non_nullable
@@ -2273,6 +2279,9 @@ as String,id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_null
 as String?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
 as String?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as String,reviewNote: freezed == reviewNote ? _self.reviewNote : reviewNote // ignore: cast_nullable_to_non_nullable
+as String?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as String?,contributorName: freezed == contributorName ? _self.contributorName : contributorName // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
