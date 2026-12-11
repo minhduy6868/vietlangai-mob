@@ -122,6 +122,8 @@ abstract class Contribution with _$Contribution {
     String? note,
     @Default('pending') String status,
     String? reviewNote,
+    String? createdAt,
+    String? updatedAt,
   }) = _Contribution;
 
   factory Contribution.fromJson(Map<String, dynamic> json) =>
