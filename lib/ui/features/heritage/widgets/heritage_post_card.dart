@@ -484,16 +484,32 @@ class _HeritagePostCardState extends State<HeritagePostCard> {
                       child: Row(
                         children: [
                           for (final (code, label) in _translateChoices) ...[
-                            ChoiceChip(
-                              label: Text(
-                                label,
-                                style: const TextStyle(fontSize: 11.5),
-                              ),
-                              visualDensity: VisualDensity.compact,
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.shrinkWrap,
-                              selected: _selectedLang == code,
-                              onSelected: (_) => _toggleTranslate(code),
+                            Builder(
+                              builder: (context) {
+                                final theme = Theme.of(context);
+                                final selected = _selectedLang == code;
+                                return ChoiceChip(
+                                  label: Text(
+                                    label,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: selected
+                                          ? theme.colorScheme.onPrimaryContainer
+                                          : theme.colorScheme.onSurface,
+                                    ),
+                                  ),
+                                  visualDensity: VisualDensity.compact,
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  selected: selected,
+                                  selectedColor:
+                                      theme.colorScheme.primaryContainer,
+                                  backgroundColor: theme.colorScheme.surface,
+                                  checkmarkColor: theme.colorScheme.primary,
+                                  onSelected: (_) => _toggleTranslate(code),
+                                );
+                              },
                             ),
                             const SizedBox(width: 6),
                           ],
@@ -536,29 +552,41 @@ class _HeritagePostCardState extends State<HeritagePostCard> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        '${post.likeCount} lượt thích',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: theme.colorScheme.onSurface
-                              .withValues(alpha: 0.68),
+                      Flexible(
+                        child: Text(
+                          '${post.likeCount} lượt thích',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: theme.colorScheme.onSurface
+                                .withValues(alpha: 0.68),
+                          ),
                         ),
                       ),
-                      const Spacer(),
-                      InkWell(
-                        borderRadius: BorderRadius.circular(8),
-                        onTap: widget.onComment,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          child: Text(
-                            '${post.commentCount} bình luận',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.onSurface
-                                  .withValues(alpha: 0.68),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: widget.onComment,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                '${post.commentCount} bình luận',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.right,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: theme.colorScheme.onSurface
+                                      .withValues(alpha: 0.68),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -980,14 +1008,19 @@ class _ActionPillButton extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 19, color: color),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                color: color,
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                  color: color,
+                ),
               ),
             ),
           ],

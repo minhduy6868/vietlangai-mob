@@ -261,9 +261,17 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Expanded(
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.sizeOf(context).width >= 520
+                            ? 360
+                            : MediaQuery.sizeOf(context).width - 64,
+                      ),
                       child: Text(
                         'Chọn nhanh ngôn ngữ đối chiếu với Tiếng Việt',
                         style: theme.textTheme.labelLarge?.copyWith(
@@ -271,7 +279,6 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
                     FilledButton.tonalIcon(
                       onPressed: _swapLanguages,
                       icon: const Icon(Icons.swap_horiz_rounded, size: 18),
@@ -297,12 +304,27 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                             final label = tag.isEmpty
                                 ? displayName(lang)
                                 : '${displayName(lang)} · $tag';
+                            final selected = activeEthnicCode == lang.code;
                             return ChoiceChip(
                               label: Text(
                                 label,
-                                style: const TextStyle(fontSize: 12.5),
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: selected
+                                      ? theme.colorScheme.onPrimaryContainer
+                                      : theme.colorScheme.onSurface,
+                                ),
                               ),
-                              selected: activeEthnicCode == lang.code,
+                              selected: selected,
+                              selectedColor: theme.colorScheme.primaryContainer,
+                              backgroundColor: theme.colorScheme.surface,
+                              side: BorderSide(
+                                color: selected
+                                    ? theme.colorScheme.primary.withValues(alpha: 0.45)
+                                    : theme.dividerColor.withValues(alpha: 0.5),
+                              ),
+                              checkmarkColor: theme.colorScheme.primary,
                               onSelected: (_) {
                                 setState(() {
                                   if (viToEthnic) {
@@ -323,8 +345,23 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                         const SizedBox(width: 8),
                       ],
                       ActionChip(
-                        avatar: const Icon(Icons.tune_rounded, size: 16),
-                        label: const Text('Cặp tuỳ chọn'),
+                        avatar: Icon(
+                          Icons.tune_rounded,
+                          size: 16,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                        label: Text(
+                          'Cặp tuỳ chọn',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                        backgroundColor: theme.colorScheme.surface,
+                        side: BorderSide(
+                          color: theme.dividerColor.withValues(alpha: 0.5),
+                        ),
                         onPressed: () => _showLanguageModal(
                           rows,
                           isSource: true,
@@ -364,27 +401,37 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                       children: [
                         Row(
                           children: [
-                            _buildLanguageSelectorPill(
-                              context,
-                              label: displayName(sourceLang),
-                              onTap: () => _showLanguageModal(
-                                rows,
-                                isSource: true,
-                                locale: locale,
+                            Expanded(
+                              child: _buildLanguageSelectorPill(
+                                context,
+                                label: displayName(sourceLang),
+                                onTap: () => _showLanguageModal(
+                                  rows,
+                                  isSource: true,
+                                  locale: locale,
+                                ),
                               ),
                             ),
                             IconButton(
                               tooltip: 'Đổi chiều',
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 40,
+                                minHeight: 40,
+                              ),
                               onPressed: _swapLanguages,
                               icon: const Icon(Icons.swap_horiz_rounded),
                             ),
-                            _buildLanguageSelectorPill(
-                              context,
-                              label: displayName(targetLang),
-                              onTap: () => _showLanguageModal(
-                                rows,
-                                isSource: false,
-                                locale: locale,
+                            Expanded(
+                              child: _buildLanguageSelectorPill(
+                                context,
+                                label: displayName(targetLang),
+                                onTap: () => _showLanguageModal(
+                                  rows,
+                                  isSource: false,
+                                  locale: locale,
+                                ),
                               ),
                             ),
                           ],
@@ -1079,17 +1126,14 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
     required bool isSource,
     required String locale,
   }) {
-    showModalBottomSheet(
+    showAppPanel<void>(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      maxWidth: 440,
       builder: (context) {
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
@@ -1106,9 +1150,8 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                   ),
                 ),
                 const Divider(),
-                Flexible(
+                Expanded(
                   child: ListView.builder(
-                    shrinkWrap: true,
                     itemCount: rows.length,
                     itemBuilder: (context, index) {
                       final item = rows[index];

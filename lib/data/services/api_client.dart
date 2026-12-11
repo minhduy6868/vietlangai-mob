@@ -61,6 +61,11 @@ class ApiClient {
     return list.map((row) => Contribution.fromJson(_map(row))).toList();
   }
 
+  Future<List<Contribution>> myContributions() async {
+    final response = await _dio.get<List<dynamic>>('/v1/contributions/mine');
+    return response.data!.map((row) => Contribution.fromJson(_map(row))).toList();
+  }
+
   Future<TranslationResult> translateText({
     required String text,
     required String sourceLang,

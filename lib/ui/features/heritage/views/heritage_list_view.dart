@@ -207,7 +207,7 @@ class _HeritageListViewState extends ConsumerState<HeritageListView> {
       ),
       const SizedBox(height: 10),
       SizedBox(
-        height: 36,
+        height: 42,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: EthnicEncyclopedia.familyFilters.length,
@@ -216,9 +216,26 @@ class _HeritageListViewState extends ConsumerState<HeritageListView> {
             final fam = EthnicEncyclopedia.familyFilters[index];
             final isSelected = fam == _selectedFamily;
             return ChoiceChip(
-              label: Text(fam, style: const TextStyle(fontSize: 12)),
+              label: Text(
+                fam,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: isSelected
+                      ? theme.colorScheme.onPrimaryContainer
+                      : theme.colorScheme.onSurface,
+                ),
+              ),
               visualDensity: VisualDensity.compact,
               selected: isSelected,
+              selectedColor: theme.colorScheme.primaryContainer,
+              backgroundColor: theme.colorScheme.surface,
+              side: BorderSide(
+                color: isSelected
+                    ? theme.colorScheme.primary.withValues(alpha: 0.45)
+                    : theme.dividerColor.withValues(alpha: 0.5),
+              ),
+              checkmarkColor: theme.colorScheme.primary,
               onSelected: (selected) {
                 if (selected) setState(() => _selectedFamily = fam);
               },

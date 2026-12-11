@@ -26,6 +26,15 @@ class SqliteDocumentBox implements DocumentBox {
   }
 
   @override
+  Future<void> delete(String collection, String id) {
+    return _db.delete(
+      'documents',
+      where: 'collection = ? AND id = ?',
+      whereArgs: [collection, id],
+    );
+  }
+
+  @override
   Future<List<Map<String, dynamic>>> all(String collection) async {
     final rows = await _db.query('documents', where: 'collection = ?', whereArgs: [collection]);
     return rows.map((row) => jsonDecode(row['payload']! as String) as Map<String, dynamic>).toList();

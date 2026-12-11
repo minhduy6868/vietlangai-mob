@@ -534,8 +534,19 @@ class _HeritageFeedPaneState extends ConsumerState<HeritageFeedPane> {
           if (profile.isSignedIn) ...[
             const SizedBox(width: 8),
             FilterChip(
-              label: const Text('Bài của tôi'),
+              label: Text(
+                'Bài của tôi',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: _onlyMine
+                      ? Theme.of(context).colorScheme.onPrimaryContainer
+                      : Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
               selected: _onlyMine,
+              selectedColor: Theme.of(context).colorScheme.primaryContainer,
+              backgroundColor: Theme.of(context).colorScheme.surface,
+              checkmarkColor: Theme.of(context).colorScheme.primary,
               onSelected: (_) {
                 setState(() => _onlyMine = !_onlyMine);
                 _reload();
@@ -547,21 +558,66 @@ class _HeritageFeedPaneState extends ConsumerState<HeritageFeedPane> {
       if (!widget.showStoryRings) ...[
         const SizedBox(height: 8),
         SizedBox(
-          height: 36,
+          height: 42,
           child: ListView(
             scrollDirection: Axis.horizontal,
             children: [
-              ChoiceChip(
-                label: const Text('Tất cả dân tộc'),
-                selected: !_onlyMine && _selectedPeopleSlug == 'all',
-                onSelected: (_) => _selectPeopleSlug('all'),
+              Builder(
+                builder: (context) {
+                  final theme = Theme.of(context);
+                  final selected = !_onlyMine && _selectedPeopleSlug == 'all';
+                  return ChoiceChip(
+                    label: Text(
+                      'Tất cả dân tộc',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: selected
+                            ? theme.colorScheme.onPrimaryContainer
+                            : theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    selected: selected,
+                    selectedColor: theme.colorScheme.primaryContainer,
+                    backgroundColor: theme.colorScheme.surface,
+                    side: BorderSide(
+                      color: selected
+                          ? theme.colorScheme.primary.withValues(alpha: 0.45)
+                          : theme.dividerColor.withValues(alpha: 0.5),
+                    ),
+                    checkmarkColor: theme.colorScheme.primary,
+                    onSelected: (_) => _selectPeopleSlug('all'),
+                  );
+                },
               ),
               for (final people in widget.peoples) ...[
                 const SizedBox(width: 8),
-                ChoiceChip(
-                  label: Text(people.nameVi),
-                  selected: !_onlyMine && _selectedPeopleSlug == people.slug,
-                  onSelected: (_) => _selectPeopleSlug(people.slug),
+                Builder(
+                  builder: (context) {
+                    final theme = Theme.of(context);
+                    final selected =
+                        !_onlyMine && _selectedPeopleSlug == people.slug;
+                    return ChoiceChip(
+                      label: Text(
+                        people.nameVi,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: selected
+                              ? theme.colorScheme.onPrimaryContainer
+                              : theme.colorScheme.onSurface,
+                        ),
+                      ),
+                      selected: selected,
+                      selectedColor: theme.colorScheme.primaryContainer,
+                      backgroundColor: theme.colorScheme.surface,
+                      side: BorderSide(
+                        color: selected
+                            ? theme.colorScheme.primary.withValues(alpha: 0.45)
+                            : theme.dividerColor.withValues(alpha: 0.5),
+                      ),
+                      checkmarkColor: theme.colorScheme.primary,
+                      onSelected: (_) => _selectPeopleSlug(people.slug),
+                    );
+                  },
                 ),
               ],
             ],
@@ -579,13 +635,31 @@ class _HeritageFeedPaneState extends ConsumerState<HeritageFeedPane> {
               ('video', 'Có video'),
               ('text', 'Chỉ chữ'),
             ]) ...[
-              FilterChip(
-                label: Text(item.$2, style: const TextStyle(fontSize: 12)),
-                visualDensity: VisualDensity.compact,
-                selected: _mediaType == item.$1,
-                onSelected: (_) {
-                  setState(() => _mediaType = item.$1);
-                  _reload();
+              Builder(
+                builder: (context) {
+                  final theme = Theme.of(context);
+                  final selected = _mediaType == item.$1;
+                  return FilterChip(
+                    label: Text(
+                      item.$2,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: selected
+                            ? theme.colorScheme.onPrimaryContainer
+                            : theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    selected: selected,
+                    selectedColor: theme.colorScheme.primaryContainer,
+                    backgroundColor: theme.colorScheme.surface,
+                    checkmarkColor: theme.colorScheme.primary,
+                    onSelected: (_) {
+                      setState(() => _mediaType = item.$1);
+                      _reload();
+                    },
+                  );
                 },
               ),
               const SizedBox(width: 8),
