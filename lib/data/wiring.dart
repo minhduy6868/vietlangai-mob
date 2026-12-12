@@ -16,7 +16,16 @@ const _envApiBaseUrl = String.fromEnvironment('API_BASE');
 /// Resolve API base URL cleanly across Web same-origin hosting and local/mobile builds.
 String get apiBaseUrl {
   if (_envApiBaseUrl.isNotEmpty) return _envApiBaseUrl;
-  if (kIsWeb) return Uri.base.origin;
+  if (kIsWeb) {
+    final host = Uri.base.host;
+    // `flutter run -d chrome` serves on a random localhost port with no API.
+    // Keep production/same-origin web hosting on Uri.base.origin.
+    // Match host (localhost vs 127.0.0.1) to avoid Chrome Private Network blocks.
+    if (host == 'localhost' || host == '127.0.0.1') {
+      return 'http://$host:8000';
+    }
+    return Uri.base.origin;
+  }
   return 'http://127.0.0.1:8000';
 }
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');

@@ -124,6 +124,7 @@ abstract class Contribution with _$Contribution {
     String? reviewNote,
     String? createdAt,
     String? updatedAt,
+    String? contributorName,
   }) = _Contribution;
 
   factory Contribution.fromJson(Map<String, dynamic> json) =>

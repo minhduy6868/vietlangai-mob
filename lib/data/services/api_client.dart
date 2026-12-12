@@ -190,6 +190,92 @@ class ApiClient {
     return UserProfile.fromJson(response.data!);
   }
 
+  Future<UserProfile> createAdminUser({
+    required String email,
+    required String password,
+    required String displayName,
+    String role = 'member',
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/v1/admin/users',
+      data: {
+        'email': email,
+        'password': password,
+        'display_name': displayName,
+        'role': role,
+      },
+    );
+    return UserProfile.fromJson(response.data!);
+  }
+
+  Future<UserProfile> updateAdminUser(
+    String userId, {
+    String? email,
+    String? displayName,
+    String? role,
+    String? password,
+  }) async {
+    final response = await _dio.patch<Map<String, dynamic>>(
+      '/v1/admin/users/$userId',
+      data: {
+        if (email != null) 'email': email,
+        if (displayName != null) 'display_name': displayName,
+        if (role != null) 'role': role,
+        if (password != null && password.isNotEmpty) 'password': password,
+      },
+    );
+    return UserProfile.fromJson(response.data!);
+  }
+
+  Future<void> deleteAdminUser(String userId) async {
+    await _dio.delete<void>('/v1/admin/users/$userId');
+  }
+
+  Future<List<Map<String, dynamic>>> adminReports({String? status}) async {
+    final response = await _dio.get<List<dynamic>>(
+      '/v1/admin/reports',
+      queryParameters: {
+        if (status != null && status.isNotEmpty) 'status': status,
+      },
+    );
+    return response.data!.map(_map).toList();
+  }
+
+  Future<Map<String, dynamic>> createAdminReport({
+    required String reason,
+    String details = '',
+    String targetType = 'user',
+    String? targetId,
+    String? targetUserId,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/v1/admin/reports',
+      data: {
+        'reason': reason,
+        'details': details,
+        'target_type': targetType,
+        if (targetId != null) 'target_id': targetId,
+        if (targetUserId != null) 'target_user_id': targetUserId,
+      },
+    );
+    return response.data!;
+  }
+
+  Future<Map<String, dynamic>> updateAdminReport(
+    String reportId, {
+    String? status,
+    String? resolutionNote,
+  }) async {
+    final response = await _dio.patch<Map<String, dynamic>>(
+      '/v1/admin/reports/$reportId',
+      data: {
+        if (status != null) 'status': status,
+        if (resolutionNote != null) 'resolution_note': resolutionNote,
+      },
+    );
+    return response.data!;
+  }
+
   Future<List<Map<String, dynamic>>> adminLessons({String? languageCode}) async {
     final response = await _dio.get<List<dynamic>>(
       '/v1/admin/lessons',
