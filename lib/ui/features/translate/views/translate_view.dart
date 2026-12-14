@@ -106,8 +106,7 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
 
   String _capabilityTag(String code) {
     return switch (code) {
-      'tyz' || 'rad' || 'khm' || 'zho' || 'lao' || 'tha' || 'yue' || 'shn' || 'en' => 'AI',
-      'bdq' || 'mtq' || 'jra' || 'cjm' => 'Kho câu',
+      'tyz' || 'rad' || 'bdq' || 'mtq' || 'jra' || 'cjm' || 'khm' || 'zho' || 'lao' || 'tha' || 'yue' || 'shn' || 'en' => 'AI',
       'hmn' => 'Học liệu',
       _ => '',
     };

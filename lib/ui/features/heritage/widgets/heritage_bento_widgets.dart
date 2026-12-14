@@ -145,9 +145,9 @@ class EnterpriseHeritageHero extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const EnterpriseStatusPill(
-                  label: 'BÁCH KHOA DI SẢN SỐ · 10 DÂN TỘC',
-                  color: Color(0xFF10B981),
+                EnterpriseStatusPill(
+                  label: 'BÁCH KHOA DI SẢN SỐ · $totalPeoples DÂN TỘC',
+                  color: const Color(0xFF10B981),
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -228,9 +228,9 @@ class EnterpriseHeritageHero extends StatelessWidget {
                       ),
                       onPressed: onOpenMatrix,
                       icon: const Icon(Icons.table_chart_rounded, size: 16),
-                      label: const Text(
-                        'Ma trận 10 dân tộc',
-                        style: TextStyle(
+                      label: Text(
+                        'Ma trận $totalPeoples dân tộc',
+                        style: const TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 12.5,
                         ),
@@ -699,7 +699,7 @@ void showEthnicComparisonMatrix(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Ma trận Năng lực 10 Dân tộc',
+                            'Ma trận Năng lực ${peoples.length} Dân tộc',
                             style: GoogleFonts.beVietnamPro(
                               fontSize: 16.5,
                               fontWeight: FontWeight.w800,
