@@ -12,6 +12,7 @@ import '../../../../domain/models/models.dart';
 import '../../../app_providers.dart';
 import '../../../core/async_value_view.dart';
 import '../../../core/speech_play_button.dart';
+import '../../heritage/data/ethnic_encyclopedia.dart';
 
 class LearnListView extends ConsumerStatefulWidget {
   const LearnListView({super.key});
@@ -30,6 +31,8 @@ class _LearnListViewState extends ConsumerState<LearnListView> {
   bool _flipped = false;
   String _filterCode = 'all';
   String? _selectedLessonId;
+  /// 'culture' = Giới thiệu dân tộc, chữ viết & văn hóa; 'flashcards' = Thẻ ghi nhớ.
+  String _lessonTab = 'culture';
   bool _syncing = false;
   /// Sidebar meanings off by default so the flashcard isn't spoiled.
   bool _showMeanings = false;
@@ -261,6 +264,7 @@ class _LearnListViewState extends ConsumerState<LearnListView> {
             onSync: _refreshCatalog,
             onEnterLesson: (lesson) => setState(() {
               _selectedLessonId = lesson.id;
+              _lessonTab = 'culture';
               _deckOrderIds = null;
               _currentCardIndex = 0;
               _flipped = false;
@@ -343,21 +347,68 @@ class _LearnListViewState extends ConsumerState<LearnListView> {
                     ref.read(apiClientProvider).ttsUrl(text: text, lang: lang),
               );
 
+        final profile = EthnicEncyclopedia.profiles.values
+            .cast<EthnicProfile?>()
+            .firstWhere(
+              (p) => p?.languageCode == selectedLesson.languageCode,
+              orElse: () => null,
+            );
+        final langLabel = names[selectedLesson.languageCode] ?? selectedLesson.languageCode;
         final body = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: TextButton.icon(
-                  onPressed: () => setState(() => _selectedLessonId = null),
-                  icon: const Icon(Icons.arrow_back, size: 18),
-                  label: const Text('Quay lại tổng quan bài học'),
-                ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TextButton.icon(
+                    onPressed: () => setState(() => _selectedLessonId = null),
+                    icon: const Icon(Icons.arrow_back, size: 18),
+                    label: const Text('Quay lại tổng quan bài học'),
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ChoiceChip(
+                        avatar: const Icon(Icons.public, size: 16),
+                        label: const Text('Dân tộc, Văn hóa & Chữ viết'),
+                        selected: _lessonTab == 'culture',
+                        onSelected: (_) => setState(() => _lessonTab = 'culture'),
+                      ),
+                      ChoiceChip(
+                        avatar: const Icon(Icons.style, size: 16),
+                        label: Text('Thẻ ghi nhớ (${lessonPhrases.length})'),
+                        selected: _lessonTab == 'flashcards',
+                        onSelected: (_) => setState(() => _lessonTab = 'flashcards'),
+                      ),
+                      ActionChip(
+                        avatar: const Icon(Icons.quiz, size: 16),
+                        label: Text('Làm Quiz (${selectedLesson.questions.length})'),
+                        onPressed: () => context.go('/learn/${selectedLesson.id}'),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-            Expanded(child: studyBody),
+            Expanded(
+              child: _lessonTab == 'culture'
+                  ? _LessonCultureGuide(
+                      lesson: selectedLesson,
+                      languageName: langLabel,
+                      profile: profile,
+                      onStartFlashcards: () => setState(() => _lessonTab = 'flashcards'),
+                      onOpenQuiz: () => context.go('/learn/${selectedLesson.id}'),
+                      onOpenHeritage: profile == null
+                          ? null
+                          : () => context.go('/heritage/${profile.slug}'),
+                    )
+                  : studyBody,
+            ),
           ],
         );
 
@@ -2026,6 +2077,12 @@ class _OverviewLessonCard extends StatelessWidget {
     final done = progressEntry != null;
     final bestScore = progressEntry?['best_score'];
     final totalQ = progressEntry?['total'];
+    final profile = EthnicEncyclopedia.profiles.values
+        .cast<EthnicProfile?>()
+        .firstWhere(
+          (p) => p?.languageCode == lesson.languageCode,
+          orElse: () => null,
+        );
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -2109,7 +2166,27 @@ class _OverviewLessonCard extends StatelessWidget {
               color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
             ),
           ),
-          const SizedBox(height: 12),
+          if (profile != null) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                '${profile.scriptName} · ${profile.scriptGlyphs}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.78),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
           Text(
             '${lesson.phrases.length} thẻ từ · ${lesson.questions.length} câu hỏi quiz',
             style: TextStyle(
@@ -2141,6 +2218,271 @@ class _OverviewLessonCard extends StatelessWidget {
                 child: const Text('Quiz'),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LessonCultureGuide extends StatelessWidget {
+  const _LessonCultureGuide({
+    required this.lesson,
+    required this.languageName,
+    required this.profile,
+    required this.onStartFlashcards,
+    required this.onOpenQuiz,
+    required this.onOpenHeritage,
+  });
+
+  final Lesson lesson;
+  final String languageName;
+  final EthnicProfile? profile;
+  final VoidCallback onStartFlashcards;
+  final VoidCallback onOpenQuiz;
+  final VoidCallback? onOpenHeritage;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final surface = theme.cardTheme.color ?? theme.colorScheme.surface;
+    final border = theme.dividerColor.withValues(alpha: 0.35);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1080),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              languageName,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: theme.colorScheme.primary,
+                              ),
+                            ),
+                          ),
+                          if (profile != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0F766E).withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                '${profile!.familyGroup} · ${profile!.population}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF0F766E),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        lesson.titleVi,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        lesson.summaryVi,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          height: 1.5,
+                          color: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+                        ),
+                      ),
+                      if (profile != null && profile!.highlights.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final h in profile!.highlights)
+                              Chip(
+                                label: Text(h, style: const TextStyle(fontSize: 12)),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (profile != null) ...[
+                  const SizedBox(height: 14),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final wide = constraints.maxWidth >= 760;
+                      final scriptCard = _GuideInfoCard(
+                        icon: Icons.text_fields,
+                        accent: theme.colorScheme.primary,
+                        title: 'Chữ viết & Ngữ âm (${profile!.scriptName})',
+                        highlightBox: profile!.scriptGlyphs,
+                        body: profile!.linguisticsNote,
+                      );
+                      final cultureCard = _GuideInfoCard(
+                        icon: Icons.festival,
+                        accent: const Color(0xFFB45309),
+                        title: 'Văn hóa, Lễ hội & Nghệ thuật',
+                        body: '${profile!.festivalAndArtNote}\n\nKiến trúc & Đời sống: ${profile!.architectureNote}',
+                      );
+                      if (wide) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: scriptCard),
+                            const SizedBox(width: 14),
+                            Expanded(child: cultureCard),
+                          ],
+                        );
+                      }
+                      return Column(
+                        children: [
+                          scriptCard,
+                          const SizedBox(height: 12),
+                          cultureCard,
+                        ],
+                      );
+                    },
+                  ),
+                ],
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: onStartFlashcards,
+                      icon: const Icon(Icons.style, size: 18),
+                      label: Text('Học thẻ từ vựng (${lesson.phrases.length} thẻ) →'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: onOpenQuiz,
+                      icon: const Icon(Icons.quiz, size: 18),
+                      label: Text('Làm bài kiểm tra (${lesson.questions.length} câu)'),
+                    ),
+                    if (onOpenHeritage != null)
+                      TextButton.icon(
+                        onPressed: onOpenHeritage,
+                        icon: const Icon(Icons.auto_stories, size: 18),
+                        label: const Text('Xem hồ sơ Di sản chi tiết'),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _GuideInfoCard extends StatelessWidget {
+  const _GuideInfoCard({
+    required this.icon,
+    required this.accent,
+    required this.title,
+    required this.body,
+    this.highlightBox,
+  });
+
+  final IconData icon;
+  final Color accent;
+  final String title;
+  final String body;
+  final String? highlightBox;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.cardTheme.color ?? theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 18, color: accent),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          if (highlightBox != null && highlightBox!.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                highlightBox!,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2,
+                  color: accent,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Text(
+            body,
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.5,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.78),
+            ),
           ),
         ],
       ),
