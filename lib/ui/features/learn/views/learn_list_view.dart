@@ -29,6 +29,7 @@ class _LearnListViewState extends ConsumerState<LearnListView> {
   int _currentCardIndex = 0;
   bool _flipped = false;
   String _filterCode = 'all';
+  String? _selectedLessonId;
   bool _syncing = false;
   /// Sidebar meanings off by default so the flashcard isn't spoiled.
   bool _showMeanings = false;
@@ -218,10 +219,18 @@ class _LearnListViewState extends ConsumerState<LearnListView> {
         final filteredLessons = _filterCode == 'all'
             ? lessons
             : lessons.where((lesson) => lesson.languageCode == _filterCode).toList();
-        final cards = _orderedCards(_cardsFrom(filteredLessons));
+        final selectedLesson = _selectedLessonId == null
+            ? null
+            : lessons.cast<Lesson?>().firstWhere(
+                  (lesson) => lesson?.id == _selectedLessonId,
+                  orElse: () => null,
+                );
+        final studyLessons = selectedLesson != null ? [selectedLesson] : filteredLessons;
+        final cards = _orderedCards(_cardsFrom(studyLessons));
         final cardIndex = cards.isEmpty ? 0 : _currentCardIndex.clamp(0, cards.length - 1);
         final card = cards.isEmpty ? null : cards[cardIndex];
-        final activeLesson = card?.lesson ??
+        final activeLesson = selectedLesson ??
+            card?.lesson ??
             (filteredLessons.isNotEmpty ? filteredLessons.first : null);
         final lessonPhrases = activeLesson?.phrases ?? const <Phrase>[];
         final filterOptions = <(String, String)>[
@@ -236,7 +245,31 @@ class _LearnListViewState extends ConsumerState<LearnListView> {
           if (seen.add(item.$1)) chips.add(item);
         }
 
-        final body = wide
+        if (selectedLesson == null) {
+          return _LearnOverviewBody(
+            allLessons: lessons,
+            filteredLessons: filteredLessons,
+            names: names,
+            progress: progress,
+            favoriteCount: _favoriteIds.length,
+            chips: chips,
+            filterCode: _filterCode,
+            syncing: _syncing,
+            onFilter: (code) => setState(() {
+              _filterCode = code;
+            }),
+            onSync: _refreshCatalog,
+            onEnterLesson: (lesson) => setState(() {
+              _selectedLessonId = lesson.id;
+              _deckOrderIds = null;
+              _currentCardIndex = 0;
+              _flipped = false;
+            }),
+            onOpenQuiz: (id) => context.go('/learn/$id'),
+          );
+        }
+
+        final studyBody = wide
             ? _DesktopLearnBody(
                 cards: cards,
                 cardIndex: cardIndex,
@@ -254,6 +287,7 @@ class _LearnListViewState extends ConsumerState<LearnListView> {
                 showMeanings: _showMeanings,
                 onFilter: (code) => setState(() {
                   _filterCode = code;
+                  _selectedLessonId = null;
                   _deckOrderIds = null;
                   _currentCardIndex = 0;
                   _flipped = false;
@@ -284,7 +318,7 @@ class _LearnListViewState extends ConsumerState<LearnListView> {
                 flipped: _flipped,
                 favoriteIds: _favoriteIds,
                 frontIsNative: _frontIsNative,
-                filteredLessons: filteredLessons,
+                filteredLessons: studyLessons,
                 names: names,
                 progress: progress,
                 chips: chips,
@@ -292,6 +326,7 @@ class _LearnListViewState extends ConsumerState<LearnListView> {
                 syncing: _syncing,
                 onFilter: (code) => setState(() {
                   _filterCode = code;
+                  _selectedLessonId = null;
                   _deckOrderIds = null;
                   _currentCardIndex = 0;
                   _flipped = false;
@@ -307,6 +342,24 @@ class _LearnListViewState extends ConsumerState<LearnListView> {
                 ttsUrl: (text, lang) =>
                     ref.read(apiClientProvider).ttsUrl(text: text, lang: lang),
               );
+
+        final body = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: TextButton.icon(
+                  onPressed: () => setState(() => _selectedLessonId = null),
+                  icon: const Icon(Icons.arrow_back, size: 18),
+                  label: const Text('Quay lại tổng quan bài học'),
+                ),
+              ),
+            ),
+            Expanded(child: studyBody),
+          ],
+        );
 
         return Focus(
           focusNode: _flashFocus,
@@ -820,12 +873,12 @@ class _FlashToolbar extends StatelessWidget {
         ),
         _RoundNav(icon: Icons.arrow_forward_rounded, onTap: onNext),
         _RoundNav(
-          icon: Icons.shuffle_rounded,
+          icon: Icons.shuffle,
           onTap: onShuffle,
           tooltip: 'Trộn thẻ',
         ),
         _RoundNav(
-          icon: Icons.settings_rounded,
+          icon: Icons.settings,
           onTap: onOpenSettings,
           tooltip: 'Tùy chọn',
         ),
@@ -1679,6 +1732,417 @@ class _FlashSettingsDialogState extends State<_FlashSettingsDialog> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _LearnOverviewBody extends StatelessWidget {
+  const _LearnOverviewBody({
+    required this.allLessons,
+    required this.filteredLessons,
+    required this.names,
+    required this.progress,
+    required this.favoriteCount,
+    required this.chips,
+    required this.filterCode,
+    required this.syncing,
+    required this.onFilter,
+    required this.onSync,
+    required this.onEnterLesson,
+    required this.onOpenQuiz,
+  });
+
+  final List<Lesson> allLessons;
+  final List<Lesson> filteredLessons;
+  final Map<String, String> names;
+  final Map<String, Map<String, dynamic>> progress;
+  final int favoriteCount;
+  final List<(String, String)> chips;
+  final String filterCode;
+  final bool syncing;
+  final ValueChanged<String> onFilter;
+  final VoidCallback onSync;
+  final ValueChanged<Lesson> onEnterLesson;
+  final ValueChanged<String> onOpenQuiz;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final totalPhrases = allLessons.fold<int>(0, (sum, l) => sum + l.phrases.length);
+    final totalQuizzes = allLessons.fold<int>(0, (sum, l) => sum + l.questions.length);
+    final completedCount = allLessons.where((l) => progress[l.id] != null).length;
+    final langCount = chips.length > 1 ? chips.length - 1 : 0;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1120),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Lộ trình học tiếng dân tộc',
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Chọn một bài học theo ngôn ngữ bên dưới để luyện thẻ ghi nhớ (flashcard), nghe phát âm và làm bài kiểm tra.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: theme.colorScheme.onSurface.withValues(alpha: 0.68),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    FilledButton.tonalIcon(
+                      onPressed: syncing ? null : onSync,
+                      icon: syncing
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.sync, size: 17),
+                      label: Text(syncing ? 'Đang đồng bộ…' : 'Đồng bộ'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final wide = constraints.maxWidth >= 680;
+                    final stats = [
+                      _OverviewStatTile(
+                        icon: Icons.menu_book,
+                        label: 'Bài học khả dụng',
+                        value: '${allLessons.length} bài',
+                        sub: '$langCount ngôn ngữ dân tộc',
+                        accent: theme.colorScheme.primary,
+                      ),
+                      _OverviewStatTile(
+                        icon: Icons.style,
+                        label: 'Từ vựng & Câu hỏi',
+                        value: '$totalPhrases từ',
+                        sub: '$totalQuizzes câu hỏi trắc nghiệm',
+                        accent: const Color(0xFF0F766E),
+                      ),
+                      _OverviewStatTile(
+                        icon: Icons.emoji_events,
+                        label: 'Tiến độ của bạn',
+                        value: '$completedCount / ${allLessons.length}',
+                        sub: '$favoriteCount từ đã gắn sao',
+                        accent: const Color(0xFFB45309),
+                      ),
+                    ];
+                    if (wide) {
+                      return Row(
+                        children: [
+                          for (var i = 0; i < stats.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 12),
+                            Expanded(child: stats[i]),
+                          ],
+                        ],
+                      );
+                    }
+                    return Column(
+                      children: [
+                        for (var i = 0; i < stats.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 10),
+                          stats[i],
+                        ],
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final chip in chips)
+                      ChoiceChip(
+                        label: Text(chip.$2),
+                        selected: filterCode == chip.$1,
+                        onSelected: (_) => onFilter(chip.$1),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                if (filteredLessons.isEmpty)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Center(
+                        child: Text(
+                          'Chưa có bài học cho ngôn ngữ này.',
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final cols = constraints.maxWidth >= 980
+                          ? 3
+                          : (constraints.maxWidth >= 620 ? 2 : 1);
+                      const gap = 14.0;
+                      final cardWidth = (constraints.maxWidth - gap * (cols - 1)) / cols;
+                      return Wrap(
+                        spacing: gap,
+                        runSpacing: gap,
+                        children: [
+                          for (final lesson in filteredLessons)
+                            SizedBox(
+                              width: cardWidth,
+                              child: _OverviewLessonCard(
+                                lesson: lesson,
+                                languageName: names[lesson.languageCode] ?? lesson.languageCode,
+                                progressEntry: progress[lesson.id],
+                                onEnter: () => onEnterLesson(lesson),
+                                onQuiz: () => onOpenQuiz(lesson.id),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _OverviewStatTile extends StatelessWidget {
+  const _OverviewStatTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.sub,
+    required this.accent,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String sub;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.cardTheme.color ?? theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 20, color: accent),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                ),
+                Text(
+                  sub,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.58),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OverviewLessonCard extends StatelessWidget {
+  const _OverviewLessonCard({
+    required this.lesson,
+    required this.languageName,
+    required this.progressEntry,
+    required this.onEnter,
+    required this.onQuiz,
+  });
+
+  final Lesson lesson;
+  final String languageName;
+  final Map<String, dynamic>? progressEntry;
+  final VoidCallback onEnter;
+  final VoidCallback onQuiz;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final done = progressEntry != null;
+    final bestScore = progressEntry?['best_score'];
+    final totalQ = progressEntry?['total'];
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.cardTheme.color ?? theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.38)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  languageName,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  lesson.level.isEmpty ? 'Cơ bản' : lesson.level,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                  ),
+                ),
+              ),
+              const Spacer(),
+              if (done)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F766E).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    bestScore != null && totalQ != null ? '$bestScore/$totalQ' : 'Đã học',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F766E),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            lesson.titleVi,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, height: 1.25),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            lesson.summaryVi.isNotEmpty
+                ? lesson.summaryVi
+                : 'Luyện tập từ vựng cơ bản, nghe phát âm chuẩn và kiểm tra nhanh.',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.5,
+              height: 1.4,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '${lesson.phrases.length} thẻ từ · ${lesson.questions.length} câu hỏi quiz',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton(
+                  onPressed: onEnter,
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                  ),
+                  child: const Text('Vào học'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                onPressed: onQuiz,
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                ),
+                child: const Text('Quiz'),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

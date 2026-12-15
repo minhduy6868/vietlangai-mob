@@ -9,6 +9,7 @@ import '../../../../domain/models/models.dart';
 import '../../../app_providers.dart';
 import '../../../core/app_feedback.dart';
 import '../../../core/app_theme.dart';
+import '../../auth/view_models/auth_session.dart';
 import '../../settings/view_models/settings_view_model.dart';
 import '../view_models/contribute_view_model.dart';
 
@@ -62,7 +63,9 @@ class _ContributeViewState extends ConsumerState<ContributeView> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final locale = ref.watch(settingsViewModelProvider).locale.languageCode;
+    final settings = ref.watch(settingsViewModelProvider);
+    final settingsNotifier = ref.read(settingsViewModelProvider.notifier);
+    final locale = settings.locale.languageCode;
     final languagesAsync = ref.watch(languagesProvider);
     final lessonsAsync = ref.watch(lessonsProvider);
     final savedContributions = ref.watch(contributionsProvider);
@@ -103,8 +106,22 @@ class _ContributeViewState extends ConsumerState<ContributeView> {
           children: [
             _ProfileHeader(
               profile: profile,
+              settings: settings,
+              desktop: _isDesktop,
               onLogin: () => context.go('/login?next=/contribute'),
+              onRegister: () => context.go('/register'),
+              onAdmin: profile.isStaff ? () => context.push('/admin') : null,
+              onOpenSettings: () => context.push('/settings'),
+              onLogout: profile.isSignedIn
+                  ? () async {
+                      await ref.read(authSessionProvider.notifier).logout();
+                      if (!context.mounted) return;
+                      _show('Đã đăng xuất.', tone: AppFeedbackTone.success);
+                    }
+                  : null,
               onSync: profile.isSignedIn ? () => _syncNow(notify: true) : null,
+              onThemeChanged: (mode) => settingsNotifier.setTheme(mode),
+              onLocaleChanged: (loc) => settingsNotifier.setLocale(loc),
               syncing: _syncing,
             ),
             const SizedBox(height: 14),
@@ -636,28 +653,28 @@ class _StatsSection extends StatelessWidget {
         title: 'Tổng số câu',
         value: '${stats.total}',
         delta: _deltaLabel(stats.totalDelta),
-        icon: Icons.description_outlined,
+        icon: Icons.list_alt,
         accent: AppTheme.primaryColor,
       ),
       _StatMetricCard(
         title: 'Đã duyệt',
         value: '${stats.approved}',
         delta: _deltaLabel(stats.approvedDelta),
-        icon: Icons.check_circle_outline_rounded,
+        icon: Icons.check_circle_outline,
         accent: AppTheme.accentJade,
       ),
       _StatMetricCard(
         title: 'Chờ duyệt',
         value: '${stats.pending}',
         delta: _deltaLabel(stats.pendingDelta),
-        icon: Icons.schedule_rounded,
+        icon: Icons.hourglass_top,
         accent: AppTheme.accentAmber,
       ),
       _StatMetricCard(
         title: 'Từ chối',
         value: '${stats.rejected}',
         delta: _deltaLabel(stats.rejectedDelta),
-        icon: Icons.cancel_outlined,
+        icon: Icons.block,
         accent: const Color(0xFF8B261E),
       ),
     ];
@@ -1439,76 +1456,259 @@ class _DetailBlock extends StatelessWidget {
 class _ProfileHeader extends StatelessWidget {
   const _ProfileHeader({
     required this.profile,
+    required this.settings,
+    required this.desktop,
     required this.onLogin,
+    required this.onRegister,
+    required this.onAdmin,
+    required this.onOpenSettings,
+    required this.onLogout,
     required this.onSync,
+    required this.onThemeChanged,
+    required this.onLocaleChanged,
     required this.syncing,
   });
 
   final SessionProfile profile;
+  final SettingsState settings;
+  final bool desktop;
   final VoidCallback onLogin;
+  final VoidCallback onRegister;
+  final VoidCallback? onAdmin;
+  final VoidCallback onOpenSettings;
+  final VoidCallback? onLogout;
   final VoidCallback? onSync;
+  final ValueChanged<ThemeMode> onThemeChanged;
+  final ValueChanged<Locale> onLocaleChanged;
   final bool syncing;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 28,
-              backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
-              child: Text(
-                profile.isSignedIn ? profile.initials : '?',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: theme.colorScheme.primary,
+    final borderColor = theme.dividerColor.withValues(alpha: 0.35);
+    final surfaceColor = theme.cardTheme.color ?? theme.colorScheme.surface;
+
+    final profileCard = Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: surfaceColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 26,
+                backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.14),
+                child: Text(
+                  profile.isSignedIn ? profile.initials : '?',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: theme.colorScheme.primary,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    profile.label,
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    profile.isSignedIn
-                        ? 'Thành viên · gửi câu đã đối chiếu để rà soát'
-                        : 'Khách · xem được; gửi/đồng bộ cần đăng nhập',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            profile.label,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            profile.isSignedIn ? profile.roleLabel : 'Khách',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (!profile.isSignedIn)
-                    TextButton(onPressed: onLogin, child: const Text('Đăng nhập'))
-                  else
-                    TextButton.icon(
-                      onPressed: syncing ? null : onSync,
-                      icon: syncing
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.sync_rounded, size: 16),
-                      label: Text(syncing ? 'Đang đồng bộ…' : 'Đồng bộ lịch sử'),
+                    const SizedBox(height: 3),
+                    Text(
+                      profile.isSignedIn
+                          ? (profile.email ?? 'Thành viên · gửi câu đã đối chiếu để rà soát')
+                          : 'Đăng nhập để gửi câu đóng góp, đồng bộ học liệu & theo dõi tiến độ.',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                      ),
                     ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (!profile.isSignedIn) ...[
+                FilledButton.icon(
+                  onPressed: onLogin,
+                  icon: const Icon(Icons.login, size: 16),
+                  label: const Text('Đăng nhập'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: onRegister,
+                  icon: const Icon(Icons.person_add, size: 16),
+                  label: const Text('Đăng ký'),
+                ),
+              ] else ...[
+                FilledButton.tonalIcon(
+                  onPressed: syncing ? null : onSync,
+                  icon: syncing
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.sync, size: 16),
+                  label: Text(syncing ? 'Đang đồng bộ…' : 'Đồng bộ'),
+                ),
+                if (onAdmin != null)
+                  OutlinedButton.icon(
+                    onPressed: onAdmin,
+                    icon: const Icon(Icons.admin_panel_settings, size: 16),
+                    label: const Text('Quản trị'),
+                  ),
+                if (onLogout != null)
+                  OutlinedButton.icon(
+                    onPressed: onLogout,
+                    icon: const Icon(Icons.logout, size: 16),
+                    label: const Text('Đăng xuất'),
+                  ),
+              ],
+            ],
+          ),
+        ],
       ),
+    );
+
+    final settingsCard = Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: surfaceColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.settings, size: 18, color: theme.colorScheme.primary),
+              const SizedBox(width: 6),
+              const Expanded(
+                child: Text(
+                  'Cài đặt ứng dụng',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
+                ),
+              ),
+              TextButton(
+                onPressed: onOpenSettings,
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                child: const Text('Tất cả →'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                'Giao diện:',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                ),
+              ),
+              for (final item in const [
+                (ThemeMode.light, 'Sáng'),
+                (ThemeMode.dark, 'Tối'),
+                (ThemeMode.system, 'Hệ thống'),
+              ])
+                ChoiceChip(
+                  label: Text(item.$2, style: const TextStyle(fontSize: 12)),
+                  selected: settings.themeMode == item.$1,
+                  onSelected: (_) => onThemeChanged(item.$1),
+                  visualDensity: VisualDensity.compact,
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                'Ngôn ngữ:',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                ),
+              ),
+              for (final item in const [('vi', 'Tiếng Việt'), ('en', 'English')])
+                ChoiceChip(
+                  label: Text(item.$2, style: const TextStyle(fontSize: 12)),
+                  selected: settings.locale.languageCode == item.$1,
+                  onSelected: (_) => onLocaleChanged(Locale(item.$1)),
+                  visualDensity: VisualDensity.compact,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    if (desktop) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(flex: 6, child: profileCard),
+          const SizedBox(width: 14),
+          Expanded(flex: 5, child: settingsCard),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        profileCard,
+        const SizedBox(height: 12),
+        settingsCard,
+      ],
     );
   }
 }
