@@ -75,12 +75,19 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
   }
 
   void _swapLanguages() {
-    final currentResult = ref.read(translateViewModelProvider).result?.text ?? '';
+    final res = ref.read(translateViewModelProvider).result;
+    final currentResult = res?.text ?? '';
     final carryText = _extractPrimaryTranslation(currentResult);
     setState(() {
-      final temp = _sourceCode;
+      final resolvedSource = _sourceCode == 'auto'
+          ? (res?.detectedLang?.isNotEmpty == true && res!.detectedLang != 'auto'
+                ? res.detectedLang!
+                : (res?.sourceLang.isNotEmpty == true && res!.sourceLang != 'auto'
+                      ? res.sourceLang
+                      : (_targetCode == 'vi' ? 'bdq' : 'vi')))
+          : _sourceCode;
       _sourceCode = _targetCode;
-      _targetCode = temp;
+      _targetCode = resolvedSource;
       if (carryText.isNotEmpty) {
         _textController.text = carryText;
       }
@@ -173,6 +180,12 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
     }
 
     return switch (source) {
+      'auto' => const [
+        ('Tự nhận diện Ê Đê', 'Ama kâo nao pơ sang dlông awan.'),
+        ('Tự nhận diện Ba Na', 'Bơ̆n hăm bôl pơlĕi nao mir.'),
+        ('Tự nhận diện Tày', 'Ái chin mác rèo năm mạy.'),
+        ('Tự nhận diện Khmer', 'សួស្តី បងប្អូនទាំងអស់គ្នា'),
+      ],
       'khm' => const [
         ('Lời chào Khmer', 'សួស្តី បងប្អូនទាំងអស់គ្នា'),
         ('Hỏi thăm', 'តើអ្នកសុខសប្បាយជាទេ?'),
@@ -236,22 +249,44 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
         _sourceCode ??= firstEthnic(rows)?.code ?? rows.first.code;
         _targetCode ??= vietnamese(rows)?.code ?? 'vi';
 
-        final sourceLang = rows.firstWhere(
-          (r) => r.code == _sourceCode,
-          orElse: () => rows.first,
-        );
+        final isAutoSource = _sourceCode == 'auto';
+        final sourceLang = isAutoSource
+            ? null
+            : rows.firstWhere(
+                (r) => r.code == _sourceCode,
+                orElse: () => rows.first,
+              );
         final targetLang = rows.firstWhere(
           (r) => r.code == _targetCode,
           orElse: () => rows.last,
         );
 
+        final detectedCode = isAutoSource
+            ? (translation.result?.detectedLang ??
+                  translation.result?.sourceLang)
+            : null;
+        final detectedLang = (detectedCode != null &&
+                detectedCode.isNotEmpty &&
+                detectedCode != 'auto' &&
+                detectedCode != 'und')
+            ? rows.where((r) => r.code == detectedCode).firstOrNull
+            : null;
+        final sourceDisplayName = isAutoSource
+            ? (detectedLang != null
+                  ? 'Tự động (${displayName(detectedLang)})'
+                  : 'Tự động phát hiện')
+            : displayName(sourceLang!);
+        final effectiveSourceCode = isAutoSource
+            ? (detectedLang?.code ?? 'vi')
+            : sourceLang!.code;
+
         final activeEthnicCode =
-            sourceLang.code != 'vi' && sourceLang.code != 'en'
+            !isAutoSource && sourceLang!.code != 'vi' && sourceLang.code != 'en'
             ? sourceLang.code
             : (targetLang.code != 'vi' && targetLang.code != 'en'
                   ? targetLang.code
                   : 'tyz');
-        final viToEthnic = sourceLang.code == 'vi';
+        final viToEthnic = !isAutoSource && sourceLang!.code == 'vi';
         final quickLanguages = rows.where((r) => r.code != 'vi').toList();
 
         final matrixBar = Card(
@@ -282,7 +317,9 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                       onPressed: _swapLanguages,
                       icon: const Icon(Icons.swap_horiz_rounded, size: 18),
                       label: Text(
-                        viToEthnic ? 'Việt → Dân tộc' : 'Dân tộc → Việt',
+                        isAutoSource
+                            ? 'Tự động → ${displayName(targetLang)}'
+                            : (viToEthnic ? 'Việt → Dân tộc' : 'Dân tộc → Việt'),
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -296,6 +333,44 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
+                      ChoiceChip(
+                        avatar: Icon(
+                          Icons.auto_awesome,
+                          size: 15,
+                          color: isAutoSource
+                              ? theme.colorScheme.onPrimaryContainer
+                              : theme.colorScheme.primary,
+                        ),
+                        label: Text(
+                          'Tự động phát hiện',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: isAutoSource
+                                ? theme.colorScheme.onPrimaryContainer
+                                : theme.colorScheme.onSurface,
+                          ),
+                        ),
+                        selected: isAutoSource,
+                        selectedColor: theme.colorScheme.primaryContainer,
+                        backgroundColor: theme.colorScheme.surface,
+                        side: BorderSide(
+                          color: isAutoSource
+                              ? theme.colorScheme.primary.withValues(alpha: 0.45)
+                              : theme.dividerColor.withValues(alpha: 0.5),
+                        ),
+                        checkmarkColor: theme.colorScheme.primary,
+                        onSelected: (_) {
+                          setState(() {
+                            _sourceCode = 'auto';
+                            _targetCode ??= 'vi';
+                          });
+                          if (_textController.text.trim().isNotEmpty) {
+                            _runTranslate();
+                          }
+                        },
+                      ),
+                      const SizedBox(width: 8),
                       for (final lang in quickLanguages) ...[
                         Builder(
                           builder: (context) {
@@ -303,7 +378,8 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                             final label = tag.isEmpty
                                 ? displayName(lang)
                                 : '${displayName(lang)} · $tag';
-                            final selected = activeEthnicCode == lang.code;
+                            final selected =
+                                !isAutoSource && activeEthnicCode == lang.code;
                             return ChoiceChip(
                               label: Text(
                                 label,
@@ -403,7 +479,7 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                             Expanded(
                               child: _buildLanguageSelectorPill(
                                 context,
-                                label: displayName(sourceLang),
+                                label: sourceDisplayName,
                                 onTap: () => _showLanguageModal(
                                   rows,
                                   isSource: true,
@@ -469,12 +545,12 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                             SpeechPlayButton(
                               enabled: _textController.text.trim().isNotEmpty,
                               tooltip:
-                                  'Nghe phát âm đầu vào (${displayName(sourceLang)})',
+                                  'Nghe phát âm đầu vào ($sourceDisplayName)',
                               buildUrl: () => ref
                                   .read(apiClientProvider)
                                   .ttsUrl(
                                     text: _textController.text,
-                                    lang: sourceLang.code,
+                                    lang: effectiveSourceCode,
                                   ),
                             ),
                             if (_textController.text.isNotEmpty)
@@ -528,6 +604,10 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                         l10n: l10n,
                         targetLang: targetLang,
                         translation: translation,
+                        detectedSourceName: detectedLang != null
+                            ? displayName(detectedLang)
+                            : null,
+                        effectiveSourceCode: effectiveSourceCode,
                         embedded: true,
                       ),
                     ),
@@ -536,7 +616,11 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
               ),
             ),
             const SizedBox(height: 12),
-            _buildSamplesSection(context, sourceLang.code, targetLang.code),
+            _buildSamplesSection(
+              context,
+              isAutoSource ? 'auto' : sourceLang!.code,
+              targetLang.code,
+            ),
           ],
         );
 
@@ -617,6 +701,8 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
     required AppLocalizations l10n,
     required Language targetLang,
     required TranslateUiState translation,
+    String? detectedSourceName,
+    String effectiveSourceCode = 'vi',
     bool embedded = false,
   }) {
     final theme = Theme.of(context);
@@ -658,6 +744,8 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
       resultText: translation.result!.text,
       pronunciation: translation.pronunciation,
       culturalNote: translation.culturalNote,
+      detectedSourceName: detectedSourceName,
+      effectiveSourceCode: effectiveSourceCode,
       embedded: embedded,
     );
   }
@@ -931,6 +1019,8 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
     required String resultText,
     String? pronunciation,
     String? culturalNote,
+    String? detectedSourceName,
+    String effectiveSourceCode = 'vi',
     bool embedded = false,
   }) {
     final theme = Theme.of(context);
@@ -970,6 +1060,24 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                   ),
                 ),
               ),
+              if (detectedSourceName != null) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.secondary.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    'Đã nhận diện: $detectedSourceName',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.secondary,
+                    ),
+                  ),
+                ),
+              ],
               if (engineName.isNotEmpty) ...[
                 const SizedBox(width: 6),
                 Container(
@@ -1053,7 +1161,7 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                     .read(apiClientProvider)
                     .ttsUrl(
                       text: _textController.text,
-                      lang: _sourceCode ?? 'vi',
+                      lang: effectiveSourceCode,
                     ),
               ),
             ],
@@ -1151,9 +1259,40 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                 const Divider(),
                 Expanded(
                   child: ListView.builder(
-                    itemCount: rows.length,
+                    itemCount: isSource ? rows.length + 1 : rows.length,
                     itemBuilder: (context, index) {
-                      final item = rows[index];
+                      if (isSource && index == 0) {
+                        final isSelected = _sourceCode == 'auto';
+                        return ListTile(
+                          leading: Icon(
+                            Icons.auto_awesome,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          title: Text(
+                            'Tự động phát hiện (AI LangID)',
+                            style: TextStyle(
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: const Text(
+                            'auto · Tự nhận diện ngôn ngữ đầu vào (CharNgram OOD ≥ 90%)',
+                            style: TextStyle(height: 1.35),
+                          ),
+                          trailing: isSelected
+                              ? Icon(
+                                  Icons.check_circle_rounded,
+                                  color: Theme.of(context).colorScheme.primary,
+                                )
+                              : null,
+                          onTap: () {
+                            setState(() => _sourceCode = 'auto');
+                            Navigator.pop(context);
+                          },
+                        );
+                      }
+                      final item = rows[isSource ? index - 1 : index];
                       final isSelected = isSource
                           ? item.code == _sourceCode
                           : item.code == _targetCode;
