@@ -253,7 +253,7 @@ class _ContributeViewState extends ConsumerState<ContributeView> {
     setState(() => _uploadingAvatar = true);
     try {
       final api = ref.read(apiClientProvider);
-      final (user, avatarUrl) = await api.guard(
+      final (user, avatarUrl, bio) = await api.guard(
         api.uploadAvatar(bytes: bytes, filename: file.name),
       );
       await ref.read(sessionProfileProvider.notifier).save(
@@ -262,6 +262,7 @@ class _ContributeViewState extends ConsumerState<ContributeView> {
             email: user.email,
             role: user.role,
             avatarUrl: avatarUrl ?? '',
+            bio: bio ?? '',
           );
       if (!mounted) return;
       _show('Đã cập nhật ảnh đại diện!', tone: AppFeedbackTone.success);

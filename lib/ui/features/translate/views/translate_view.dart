@@ -248,7 +248,9 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
       data: (rows) {
         if (rows.isEmpty) return Center(child: Text(l10n.emptyPeoples));
 
-        _sourceCode ??= firstEthnic(rows)?.code ?? rows.first.code;
+        final preferredEthnic =
+            ref.read(settingsViewModelProvider).defaultEthnicLang;
+        _sourceCode ??= preferredEthnic ?? firstEthnic(rows)?.code ?? rows.first.code;
         _targetCode ??= vietnamese(rows)?.code ?? 'vi';
 
         final isAutoSource = _sourceCode == 'auto';
@@ -1185,6 +1187,8 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
               SpeechPlayButton(
                 compact: false,
                 enabled: resultText.trim().isNotEmpty,
+                autoPlay: ref.watch(settingsViewModelProvider).autoPlayTts,
+                autoPlayToken: resultText,
                 label: 'Nghe phát âm ($targetName)',
                 buildUrl: () => ref
                     .read(apiClientProvider)

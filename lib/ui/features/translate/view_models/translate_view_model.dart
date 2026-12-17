@@ -235,8 +235,10 @@ class TranslateViewModel extends Notifier<TranslateUiState> {
     required String from,
     required String to,
     required String engine,
-  }) {
-    return store.addHistory(
+  }) async {
+    final save = ref.read(preferenceStoreProvider).saveTranslationHistory;
+    if (!save) return;
+    await store.addHistory(
       TranslationHistoryItem(
         id: const Uuid().v4(),
         source: sourceText.trim(),

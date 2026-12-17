@@ -11,6 +11,7 @@ import '../features/heritage/views/heritage_views.dart';
 import '../features/landing/views/landing_view.dart';
 import '../features/learn/views/learn_views.dart';
 import '../features/settings/view_models/settings_view_model.dart';
+import '../features/settings/views/settings_pages.dart';
 import '../features/settings/views/settings_view.dart';
 import '../features/translate/views/translate_view.dart';
 import 'app_routes.dart';
@@ -109,6 +110,89 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsView(),
+        routes: [
+          GoRoute(
+            path: 'profile',
+            builder: (context, state) => const ProfileEditPage(),
+          ),
+          GoRoute(
+            path: 'password',
+            builder: (context, state) => const ChangePasswordPage(),
+          ),
+          GoRoute(
+            path: 'appearance',
+            builder: (context, state) => const AppearancePage(),
+          ),
+          GoRoute(
+            path: 'notifications',
+            builder: (context, state) => const NotificationsPage(),
+          ),
+          GoRoute(
+            path: 'learn',
+            builder: (context, state) => const LearnSettingsPage(),
+          ),
+          GoRoute(
+            path: 'privacy',
+            builder: (context, state) => const PrivacyPage(),
+          ),
+          GoRoute(
+            path: 'sessions',
+            builder: (context, state) => const SessionsPage(),
+          ),
+          GoRoute(
+            path: 'help',
+            builder: (context, state) => const HelpHubPage(),
+          ),
+          GoRoute(
+            path: 'feedback',
+            builder: (context, state) => const FeedbackPage(),
+          ),
+          GoRoute(
+            path: 'faq',
+            builder: (context, state) => const FaqPage(),
+          ),
+          GoRoute(
+            path: 'about',
+            builder: (context, state) => const AboutPage(),
+          ),
+          GoRoute(
+            path: 'guide',
+            builder: (context, state) => const StaticInfoPage(
+              title: 'Hướng dẫn sử dụng',
+              paragraphs: [
+                '1. Tab Dịch: chọn ngôn ngữ nguồn/đích, nhập câu hoặc dùng micro/ảnh để dịch.',
+                '2. Tab Di sản: xem bài viết, ảnh và video văn hóa các dân tộc.',
+                '3. Tab Học: học flashcard và làm quiz theo bài học.',
+                '4. Tab Đóng góp: gửi câu dịch để cộng đồng và quản trị viên duyệt.',
+                '5. Vào Cài đặt để chỉnh hồ sơ, giao diện, thông báo và quyền riêng tư.',
+              ],
+            ),
+          ),
+          GoRoute(
+            path: 'privacy-policy',
+            builder: (context, state) => const StaticInfoPage(
+              title: 'Chính sách quyền riêng tư',
+              paragraphs: [
+                'Ngôn Sắc Việt thu thập thông tin tài khoản (họ tên, email, ảnh đại diện) để xác thực và cá nhân hóa trải nghiệm.',
+                'Dữ liệu đóng góp và lịch sử dịch có thể được dùng để cải thiện mô hình dịch và học liệu, theo mục tiêu bảo tồn ngôn ngữ.',
+                'Bạn có thể đổi mật khẩu, quản lý phiên đăng nhập, tắt lưu lịch sử dịch, và yêu cầu xóa/ẩn danh tài khoản trong Cài đặt.',
+                'Chúng tôi không bán dữ liệu cá nhân. Mọi truy cập máy chủ được bảo vệ bằng token đăng nhập.',
+              ],
+            ),
+          ),
+          GoRoute(
+            path: 'terms',
+            builder: (context, state) => const StaticInfoPage(
+              title: 'Điều khoản sử dụng',
+              paragraphs: [
+                'Khi dùng Ngôn Sắc Việt, bạn đồng ý đóng góp nội dung tôn trọng văn hóa, không spam và không gửi nội dung xúc phạm.',
+                'Nội dung đóng góp có thể được duyệt, chỉnh sửa trạng thái hoặc từ chối bởi đội ngũ quản trị.',
+                'Ứng dụng cung cấp dịch vụ “nguyên trạng”; chất lượng dịch AI có thể thay đổi theo từng ngôn ngữ.',
+                'Việc tiếp tục sử dụng đồng nghĩa bạn chấp nhận các điều khoản này và chính sách quyền riêng tư.',
+              ],
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: '/admin',
@@ -161,6 +245,15 @@ class NgonSacVietApp extends ConsumerWidget {
       locale: settings.locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          data: media.copyWith(
+            textScaler: TextScaler.linear(settings.textScale),
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
     );
   }
 }
