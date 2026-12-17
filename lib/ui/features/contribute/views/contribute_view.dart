@@ -99,11 +99,9 @@ class _ContributeViewState extends ConsumerState<ContributeView> {
     }
     final pageRows = filtered.skip(safePage * _pageSize).take(_pageSize).toList();
 
-    return Stack(
+    return ListView(
+      padding: EdgeInsets.fromLTRB(16, 12, 16, _isDesktop ? 24 : 32),
       children: [
-        ListView(
-          padding: EdgeInsets.fromLTRB(16, 12, 16, _isDesktop ? 24 : 100),
-          children: [
             _ProfileHeader(
               profile: profile,
               settings: settings,
@@ -229,31 +227,7 @@ class _ContributeViewState extends ConsumerState<ContributeView> {
               },
             ),
           ],
-        ),
-        if (!_isDesktop)
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 16,
-            child: SafeArea(
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size.fromHeight(52),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-                onPressed: () => _openContributeOrLogin(languagesAsync, locale, l10n),
-                icon: const Icon(Icons.add_rounded),
-                label: const Text(
-                  'Đóng góp mới',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
+        );
   }
 
   List<Contribution> _filterRows(List<Contribution> rows) {

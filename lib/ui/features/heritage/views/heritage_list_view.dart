@@ -79,23 +79,37 @@ class _HeritageListViewState extends ConsumerState<HeritageListView> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-                child: SegmentedButton<bool>(
-                  segments: [
-                    const ButtonSegment<bool>(
-                      value: true,
-                      icon: Icon(Icons.dynamic_feed_rounded, size: 18),
-                      label: Text('Kênh Di Sản'),
-                    ),
-                    ButtonSegment<bool>(
-                      value: false,
-                      icon: const Icon(Icons.auto_stories_rounded, size: 18),
-                      label: Text('${rows.length} Dân tộc'),
-                    ),
-                  ],
-                  selected: {_showSocialFeed},
-                  onSelectionChanged: (selection) {
-                    setState(() => _showSocialFeed = selection.first);
-                  },
+                child: SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<bool>(
+                    showSelectedIcon: false,
+                    segments: [
+                      const ButtonSegment<bool>(
+                        value: true,
+                        icon: Icon(Icons.dynamic_feed_rounded, size: 17),
+                        label: Text(
+                          'Kênh Di sản',
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      ButtonSegment<bool>(
+                        value: false,
+                        icon: const Icon(Icons.auto_stories_rounded, size: 17),
+                        label: Text(
+                          '${rows.length} Dân tộc',
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                    selected: {_showSocialFeed},
+                    onSelectionChanged: (selection) {
+                      setState(() => _showSocialFeed = selection.first);
+                    },
+                  ),
                 ),
               ),
               Expanded(

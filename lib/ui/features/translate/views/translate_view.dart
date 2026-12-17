@@ -665,6 +665,7 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
   }
 
   Widget _buildModeRow(AppLocalizations l10n) {
+    final compact = MediaQuery.sizeOf(context).width < 520;
     return Row(
       children: [
         _buildModeChip(
@@ -677,7 +678,7 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
         _buildModeChip(
           index: 1,
           icon: Icons.mic_none_rounded,
-          label: 'Âm thanh (ASR)',
+          label: compact ? 'Giọng nói' : 'Âm thanh (ASR)',
           onTap: () {
             setState(() => _selectedInputTab = 1);
             _pickAudioForSpeech(l10n);
@@ -687,7 +688,7 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
         _buildModeChip(
           index: 2,
           icon: Icons.document_scanner_outlined,
-          label: 'Quét ảnh (OCR)',
+          label: compact ? 'Quét ảnh' : 'Quét ảnh (OCR)',
           onTap: () {
             setState(() => _selectedInputTab = 2);
             _readPhoto(l10n);

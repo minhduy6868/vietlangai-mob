@@ -66,7 +66,9 @@ class _AppShellState extends ConsumerState<AppShell> {
         titleSpacing: 16,
         title: BrandMarkRow(
           title: l10n.appTitle,
-          subtitle: 'Dịch · Học · Di sản tiếng dân tộc',
+          subtitle: MediaQuery.sizeOf(context).width < 460
+              ? 'Dịch · Học · Di sản'
+              : 'Dịch · Học · Di sản tiếng dân tộc',
           logoSize: 36,
         ),
         actions: [

@@ -13,6 +13,7 @@ import '../../../app_providers.dart';
 import '../../../core/async_value_view.dart';
 import '../../../core/speech_play_button.dart';
 import '../../heritage/data/ethnic_encyclopedia.dart';
+import '../../heritage/widgets/heritage_video_player.dart';
 
 class LearnListView extends ConsumerStatefulWidget {
   const LearnListView({super.key});
@@ -1910,28 +1911,89 @@ class _LearnOverviewBody extends StatelessWidget {
                         ],
                       );
                     }
-                    return Column(
+                    final surface = theme.cardTheme.color ?? theme.colorScheme.surface;
+                    final border = theme.dividerColor.withValues(alpha: 0.35);
+                    Widget compactTile(String value, String label, Color accent) {
+                      return Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: surface,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: border),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                value,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  color: accent,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+                    return Row(
                       children: [
-                        for (var i = 0; i < stats.length; i++) ...[
-                          if (i > 0) const SizedBox(height: 10),
-                          stats[i],
-                        ],
+                        compactTile('${allLessons.length} bài', '$langCount ngôn ngữ', theme.colorScheme.primary),
+                        const SizedBox(width: 8),
+                        compactTile('$totalPhrases từ', '$totalQuizzes câu quiz', const Color(0xFF0F766E)),
+                        const SizedBox(width: 8),
+                        compactTile('$completedCount/${allLessons.length}', '$favoriteCount gắn sao', const Color(0xFFB45309)),
                       ],
                     );
                   },
                 ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final chip in chips)
-                      ChoiceChip(
-                        label: Text(chip.$2),
-                        selected: filterCode == chip.$1,
-                        onSelected: (_) => onFilter(chip.$1),
+                const SizedBox(height: 12),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    if (constraints.maxWidth >= 680) {
+                      return Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final chip in chips)
+                            ChoiceChip(
+                              label: Text(chip.$2),
+                              selected: filterCode == chip.$1,
+                              onSelected: (_) => onFilter(chip.$1),
+                            ),
+                        ],
+                      );
+                    }
+                    return SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final chip in chips) ...[
+                            ChoiceChip(
+                              label: Text(chip.$2, style: const TextStyle(fontSize: 12.5)),
+                              selected: filterCode == chip.$1,
+                              onSelected: (_) => onFilter(chip.$1),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                        ],
                       ),
-                  ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 16),
                 if (filteredLessons.isEmpty)
@@ -2225,7 +2287,7 @@ class _OverviewLessonCard extends StatelessWidget {
   }
 }
 
-class _LessonCultureGuide extends StatelessWidget {
+class _LessonCultureGuide extends ConsumerWidget {
   const _LessonCultureGuide({
     required this.lesson,
     required this.languageName,
@@ -2243,10 +2305,20 @@ class _LessonCultureGuide extends StatelessWidget {
   final VoidCallback? onOpenHeritage;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final surface = theme.cardTheme.color ?? theme.colorScheme.surface;
     final border = theme.dividerColor.withValues(alpha: 0.35);
+    final heritageItems = profile == null
+        ? const <HeritageItem>[]
+        : (ref.watch(heritageProvider(profile!.slug)).asData?.value ??
+              const <HeritageItem>[]);
+    final videoItem = heritageItems
+        .where((i) => i.kind == 'video' && (i.mediaUrl ?? '').isNotEmpty)
+        .firstOrNull;
+    final videoUrl = videoItem == null
+        ? null
+        : ref.read(apiClientProvider).resolveUrl(videoItem.mediaUrl!);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
@@ -2337,6 +2409,43 @@ class _LessonCultureGuide extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (videoUrl != null && videoUrl.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: surface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.play_circle_outline,
+                              size: 20,
+                              color: theme.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                videoItem?.titleVi ??
+                                    'Video bài học & Giới thiệu $languageName',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        HeritageVideoPlayer(url: videoUrl),
+                      ],
+                    ),
+                  ),
+                ],
                 if (profile != null) ...[
                   const SizedBox(height: 14),
                   LayoutBuilder(

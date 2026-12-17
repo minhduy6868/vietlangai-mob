@@ -13,6 +13,7 @@ import '../../../core/speech_play_button.dart';
 import '../../settings/view_models/settings_view_model.dart';
 import '../data/ethnic_encyclopedia.dart';
 import '../widgets/heritage_bento_widgets.dart';
+import '../widgets/heritage_video_player.dart';
 
 class HeritageDetailView extends ConsumerWidget {
   const HeritageDetailView({required this.slug, super.key});
@@ -64,6 +65,11 @@ class HeritageDetailView extends ConsumerWidget {
 
           final profile = EthnicEncyclopedia.bySlug(slug);
           final items = heritage.asData?.value ?? const [];
+          final videoItem = items
+              .where((i) => i.kind == 'video' && (i.mediaUrl ?? '').isNotEmpty)
+              .firstOrNull;
+          final archiveItems = items.where((i) => i.kind != 'video').toList();
+          final api = ref.read(apiClientProvider);
           final name = locale == 'vi' ? people.nameVi : people.nameEn;
           final region = locale == 'vi' ? people.regionVi : people.regionEn;
           final accent = profile?.accentColor ?? theme.colorScheme.primary;
@@ -84,6 +90,58 @@ class HeritageDetailView extends ConsumerWidget {
                       accent: accent,
                     ),
                     const SizedBox(height: 16),
+                    if (videoItem != null) ...[
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.play_circle_outline,
+                                    color: theme.colorScheme.primary,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      locale == 'vi'
+                                          ? videoItem.titleVi
+                                          : videoItem.titleEn,
+                                      style: GoogleFonts.beVietnamPro(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              HeritageVideoPlayer(
+                                url: api.resolveUrl(videoItem.mediaUrl!),
+                              ),
+                              if (videoItem.bodyVi.trim().isNotEmpty) ...[
+                                const SizedBox(height: 10),
+                                Text(
+                                  locale == 'vi'
+                                      ? videoItem.bodyVi
+                                      : videoItem.bodyEn,
+                                  style: GoogleFonts.beVietnamPro(
+                                    fontSize: 13,
+                                    height: 1.48,
+                                    color: theme.colorScheme.onSurface
+                                        .withValues(alpha: 0.78),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     if (profile != null) ...[
                       _TelemetryBentoGrid(profile: profile, people: people),
                       const SizedBox(height: 18),
@@ -98,7 +156,7 @@ class HeritageDetailView extends ConsumerWidget {
                     ],
                     _OriginAndArchiveSection(
                       people: people,
-                      items: items,
+                      items: archiveItems,
                       locale: locale,
                       originLabel: l10n.origin,
                     ),
