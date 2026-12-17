@@ -8,6 +8,8 @@ class SpeechPlayButton extends StatefulWidget {
     required this.buildUrl,
     this.compact = true,
     this.enabled = true,
+    this.autoPlay = false,
+    this.autoPlayToken,
     this.tooltip = 'Nghe phát âm',
     this.label = 'Nghe phát âm',
     this.playingLabel = 'Dừng đọc',
@@ -17,6 +19,8 @@ class SpeechPlayButton extends StatefulWidget {
   final String Function() buildUrl;
   final bool compact;
   final bool enabled;
+  final bool autoPlay;
+  final Object? autoPlayToken;
   final String tooltip;
   final String label;
   final String playingLabel;
@@ -32,6 +36,27 @@ class _SpeechPlayButtonState extends State<SpeechPlayButton> {
   bool _loading = false;
   bool _playing = false;
   String? _loadedUrl;
+  Object? _lastAutoPlayToken;
+
+  @override
+  void didUpdateWidget(covariant SpeechPlayButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _maybeAutoPlay();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAutoPlay());
+  }
+
+  void _maybeAutoPlay() {
+    if (!widget.autoPlay || !widget.enabled) return;
+    if (widget.autoPlayToken == null) return;
+    if (widget.autoPlayToken == _lastAutoPlayToken) return;
+    _lastAutoPlayToken = widget.autoPlayToken;
+    _togglePlay();
+  }
 
   @override
   void dispose() {
