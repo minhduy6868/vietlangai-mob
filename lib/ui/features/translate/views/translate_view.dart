@@ -16,6 +16,7 @@ import '../../../../domain/recognize_text.dart';
 import '../../../app_providers.dart';
 import '../../../core/app_feedback.dart';
 import '../../../core/speech_play_button.dart';
+import '../../../core/web_camera_capture.dart';
 import '../../settings/view_models/settings_view_model.dart';
 import '../view_models/translate_view_model.dart';
 
@@ -1392,13 +1393,56 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
 
   Future<void> _readPhoto(AppLocalizations l10n) async {
     if (kIsWeb) {
-      final picked = await FilePicker.pickFiles(
-        type: FileType.image,
-        withData: true,
+      final source = await showModalBottomSheet<ImageSource>(
+        context: context,
+        showDragHandle: true,
+        builder: (context) {
+          return SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Text(
+                    l10n.ocrSourceTitle,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo_camera_outlined),
+                  title: Text(l10n.ocrCamera),
+                  subtitle: const Text('Mở camera trực tiếp trên trình duyệt'),
+                  onTap: () => Navigator.pop(context, ImageSource.camera),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo_library_outlined),
+                  title: Text(l10n.ocrGallery),
+                  subtitle: const Text('Chọn tệp ảnh có sẵn trên máy'),
+                  onTap: () => Navigator.pop(context, ImageSource.gallery),
+                ),
+              ],
+            ),
+          );
+        },
       );
-      if (picked == null || picked.files.isEmpty || !mounted) return;
-      final file = picked.files.single;
-      final bytes = file.bytes;
+      if (source == null || !mounted) return;
+
+      Uint8List? bytes;
+      String filename = 'camera_capture.png';
+      if (source == ImageSource.camera) {
+        bytes = await capturePhotoFromWebCamera(context);
+        if (bytes == null || bytes.isEmpty || !mounted) return;
+      } else {
+        final picked = await FilePicker.pickFiles(
+          type: FileType.image,
+          withData: true,
+        );
+        if (picked == null || picked.files.isEmpty || !mounted) return;
+        final file = picked.files.single;
+        bytes = file.bytes;
+        filename = file.name;
+      }
       if (bytes == null || bytes.isEmpty) {
         _show(l10n.ocrEmpty, tone: AppFeedbackTone.error);
         return;
@@ -1408,7 +1452,7 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
           .read(translateViewModelProvider.notifier)
           .translateImage(
             bytes: bytes,
-            filename: file.name,
+            filename: filename,
             source: _sourceCode ?? 'auto',
             target: _targetCode ?? 'vi',
           );
