@@ -17,6 +17,7 @@ import '../../../app_providers.dart';
 import '../../../core/app_feedback.dart';
 import '../../../core/speech_play_button.dart';
 import '../../../core/web_camera_capture.dart';
+import '../../../core/web_speech_input.dart';
 import '../../settings/view_models/settings_view_model.dart';
 import '../view_models/translate_view_model.dart';
 
@@ -1138,6 +1139,16 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                 ),
               IconButton(
                 visualDensity: VisualDensity.compact,
+                tooltip: 'Phóng to cho người đối diện',
+                icon: const Icon(Icons.fullscreen, size: 19),
+                onPressed: () => _showFullScreenTranslation(
+                  resultText: resultText,
+                  targetName: targetName,
+                  targetCode: targetCode,
+                ),
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
                 tooltip: 'Sao chép',
                 icon: const Icon(Icons.copy_rounded, size: 18),
                 onPressed: () {
@@ -1366,7 +1377,127 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
     );
   }
 
+  void _showFullScreenTranslation({
+    required String resultText,
+    required String targetName,
+    required String targetCode,
+  }) {
+    final source = _textController.text.trim();
+    showDialog<void>(
+      context: context,
+      builder: (context) {
+        final theme = Theme.of(context);
+        return Dialog.fullscreen(
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text(targetName),
+              leading: IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ),
+            body: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (source.isNotEmpty) ...[
+                      Text(
+                        source,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                    ],
+                    SelectableText(
+                      resultText,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w800,
+                        height: 1.35,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    Center(
+                      child: SpeechPlayButton(
+                        compact: false,
+                        enabled: resultText.trim().isNotEmpty,
+                        label: 'Nghe phát âm ($targetName)',
+                        buildUrl: () => ref
+                            .read(apiClientProvider)
+                            .ttsUrl(text: resultText, lang: targetCode),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _pickAudioForSpeech(AppLocalizations l10n) async {
+    if (kIsWeb && isWebSpeechSupported) {
+      final mode = await showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        builder: (context) {
+          return SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Text(
+                    'Chọn cách nhập giọng nói',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.mic),
+                  title: const Text('Nói trực tiếp bằng Micro'),
+                  subtitle: const Text('Nhận diện Tiếng Việt / Tiếng Anh trực tiếp để dịch ngay'),
+                  onTap: () => Navigator.pop(context, 'mic'),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.audio_file_outlined),
+                  title: const Text('Tải tệp âm thanh (Whisper ASR)'),
+                  subtitle: const Text('Chọn file .wav, .mp3, .m4a có sẵn trên máy'),
+                  onTap: () => Navigator.pop(context, 'file'),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+      if (mode == null || !mounted) return;
+      if (mode == 'mic') {
+        final lang = _sourceCode == 'en' ? 'en-US' : 'vi-VN';
+        final spoken = await captureSpeechFromWebMic(context, lang: lang);
+        if (spoken == null || spoken.trim().isEmpty || !mounted) return;
+        setState(() {
+          if (_sourceCode == null || _sourceCode == 'auto') {
+            _sourceCode = lang == 'en-US' ? 'en' : 'vi';
+          }
+          if (_targetCode == _sourceCode) {
+            _targetCode = 'bdq';
+          }
+        });
+        await _runTranslate(spoken.trim());
+        return;
+      }
+    }
+
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['wav', 'mp3', 'm4a', 'ogg', 'webm', 'flac', 'mp4'],
