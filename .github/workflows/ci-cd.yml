@@ -35,6 +35,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           flutter build apk --release --target-platform=android-arm64 \
+            --android-skip-build-dependency-validation \
             --split-debug-info=build/app/symbols --obfuscate \
             --dart-define="API_BASE=https://ngonsacviet.ourvibe.tech"
           cp build/app/outputs/flutter-apk/app-release.apk build/site/downloads/ngonsacviet-arm64.apk
