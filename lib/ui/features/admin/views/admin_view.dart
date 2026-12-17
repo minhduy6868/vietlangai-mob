@@ -597,7 +597,7 @@ class _AdminViewState extends ConsumerState<AdminView> {
                         ),
                         const SizedBox(height: 10),
                         DropdownButtonFormField<String>(
-                          initialValue: role,
+                          value: role,
                           decoration: const InputDecoration(labelText: 'Vai trò'),
                           items: const [
                             DropdownMenuItem(value: 'member', child: Text('Thành viên')),
@@ -667,7 +667,7 @@ class _AdminViewState extends ConsumerState<AdminView> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         DropdownButtonFormField<String>(
-                          initialValue: targetType,
+                          value: targetType,
                           decoration: const InputDecoration(labelText: 'Loại đối tượng'),
                           items: const [
                             DropdownMenuItem(value: 'user', child: Text('Người dùng')),
@@ -682,7 +682,7 @@ class _AdminViewState extends ConsumerState<AdminView> {
                         if (targetType == 'user') ...[
                           const SizedBox(height: 10),
                           DropdownButtonFormField<String>(
-                            initialValue: targetUser?.id,
+                            value: targetUser?.id,
                             decoration: const InputDecoration(labelText: 'Người bị báo cáo'),
                             items: [
                               for (final row in _users)
