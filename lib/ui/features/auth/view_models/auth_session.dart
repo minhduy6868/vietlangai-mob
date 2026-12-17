@@ -58,13 +58,14 @@ class AuthSessionNotifier extends AsyncNotifier<AuthState> {
 
     final api = ref.read(apiClientProvider);
     try {
-      final (user, avatarUrl) = await api.guard(api.meWithAvatar());
+      final (user, avatarUrl, bio) = await api.guard(api.meWithAvatar());
       await ref.read(sessionProfileProvider.notifier).save(
             id: user.id,
             displayName: user.displayName,
             email: user.email,
             role: user.role,
             avatarUrl: avatarUrl,
+            bio: bio,
           );
       return AuthState(status: AuthStatus.authenticated, user: user);
     } on ApiException catch (error) {
@@ -95,13 +96,14 @@ class AuthSessionNotifier extends AsyncNotifier<AuthState> {
     try {
       final pair = await api.guard(api.refresh(refresh));
       await tokens.save(pair);
-      final (user, avatarUrl) = await api.guard(api.meWithAvatar());
+      final (user, avatarUrl, bio) = await api.guard(api.meWithAvatar());
       await ref.read(sessionProfileProvider.notifier).save(
             id: user.id,
             displayName: user.displayName,
             email: user.email,
             role: user.role,
             avatarUrl: avatarUrl,
+            bio: bio,
           );
       return AuthState(status: AuthStatus.authenticated, user: user);
     } catch (_) {

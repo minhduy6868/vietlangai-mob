@@ -170,13 +170,17 @@ class ApiClient {
     return UserProfile.fromJson(response.data!);
   }
 
-  Future<(UserProfile, String?)> meWithAvatar() async {
+  Future<(UserProfile, String?, String?)> meWithAvatar() async {
     final response = await _dio.get<Map<String, dynamic>>('/v1/auth/me');
     final data = response.data!;
-    return (UserProfile.fromJson(data), data['avatar_url'] as String?);
+    return (
+      UserProfile.fromJson(data),
+      data['avatar_url'] as String?,
+      data['bio'] as String?,
+    );
   }
 
-  Future<(UserProfile, String?)> uploadAvatar({
+  Future<(UserProfile, String?, String?)> uploadAvatar({
     required List<int> bytes,
     required String filename,
   }) async {
@@ -188,7 +192,87 @@ class ApiClient {
       data: form,
     );
     final data = response.data!;
-    return (UserProfile.fromJson(data), data['avatar_url'] as String?);
+    return (
+      UserProfile.fromJson(data),
+      data['avatar_url'] as String?,
+      data['bio'] as String?,
+    );
+  }
+
+  Future<(UserProfile, String?, String?)> updateProfile({
+    required String displayName,
+    required String email,
+    required String bio,
+  }) async {
+    final response = await _dio.patch<Map<String, dynamic>>(
+      '/v1/auth/me',
+      data: {
+        'display_name': displayName,
+        'email': email,
+        'bio': bio,
+      },
+    );
+    final data = response.data!;
+    return (
+      UserProfile.fromJson(data),
+      data['avatar_url'] as String?,
+      data['bio'] as String?,
+    );
+  }
+
+  Future<void> deleteAccount() async {
+    await _dio.delete<void>('/v1/auth/me');
+  }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await _dio.post<void>(
+      '/v1/auth/change-password',
+      data: {
+        'current_password': currentPassword,
+        'new_password': newPassword,
+      },
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> listSessions({String? refreshToken}) async {
+    final response = await _dio.get<List<dynamic>>(
+      '/v1/auth/sessions',
+      options: (refreshToken != null && refreshToken.isNotEmpty)
+          ? Options(headers: {'X-Refresh-Token': refreshToken})
+          : null,
+    );
+    return (response.data ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+  }
+
+  Future<int> revokeOtherSessions(String refreshToken) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/v1/auth/sessions/revoke-others',
+      data: {'refresh_token': refreshToken},
+    );
+    return (response.data?['revoked'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<void> submitFeedback({
+    required String category,
+    required String subject,
+    required String body,
+    String? contactEmail,
+  }) async {
+    await _dio.post<void>(
+      '/v1/auth/feedback',
+      data: {
+        'category': category,
+        'subject': subject,
+        'body': body,
+        if (contactEmail != null && contactEmail.isNotEmpty)
+          'contact_email': contactEmail,
+      },
+    );
   }
 
   Future<Map<String, dynamic>> adminStats() async {

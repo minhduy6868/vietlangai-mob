@@ -8,6 +8,7 @@ class SessionProfile {
     this.email,
     this.role,
     this.avatarUrl,
+    this.bio,
   });
 
   final String? id;
@@ -15,6 +16,7 @@ class SessionProfile {
   final String? email;
   final String? role;
   final String? avatarUrl;
+  final String? bio;
 
   bool get isSignedIn =>
       (displayName != null && displayName!.trim().isNotEmpty) ||
@@ -66,6 +68,7 @@ class SessionProfileStore {
       email: _prefs.getString('profile_email'),
       role: _prefs.getString('profile_role'),
       avatarUrl: _prefs.getString('profile_avatar_url'),
+      bio: _prefs.getString('profile_bio'),
     );
   }
 
@@ -75,6 +78,7 @@ class SessionProfileStore {
     String? email,
     String? role,
     String? avatarUrl,
+    String? bio,
   }) async {
     if (id != null) {
       await _prefs.setString('profile_id', id.trim());
@@ -95,6 +99,13 @@ class SessionProfileStore {
         await _prefs.setString('profile_avatar_url', avatarUrl.trim());
       }
     }
+    if (bio != null) {
+      if (bio.trim().isEmpty) {
+        await _prefs.remove('profile_bio');
+      } else {
+        await _prefs.setString('profile_bio', bio.trim());
+      }
+    }
   }
 
   Future<void> clear() async {
@@ -103,6 +114,7 @@ class SessionProfileStore {
     await _prefs.remove('profile_email');
     await _prefs.remove('profile_role');
     await _prefs.remove('profile_avatar_url');
+    await _prefs.remove('profile_bio');
   }
 }
 
@@ -124,6 +136,7 @@ class SessionProfileNotifier extends Notifier<SessionProfile> {
     String? email,
     String? role,
     String? avatarUrl,
+    String? bio,
   }) async {
     await ref.read(sessionProfileStoreProvider).save(
           id: id,
@@ -131,6 +144,7 @@ class SessionProfileNotifier extends Notifier<SessionProfile> {
           email: email,
           role: role,
           avatarUrl: avatarUrl,
+          bio: bio,
         );
     state = ref.read(sessionProfileStoreProvider).read();
   }
