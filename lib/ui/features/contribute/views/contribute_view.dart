@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,6 +32,7 @@ class _ContributeViewState extends ConsumerState<ContributeView> {
   int _page = 0;
   bool _saving = false;
   bool _syncing = false;
+  bool _uploadingAvatar = false;
   Contribution? _editing;
 
   static const _pageSize = 8;
@@ -104,6 +106,11 @@ class _ContributeViewState extends ConsumerState<ContributeView> {
       children: [
             _ProfileHeader(
               profile: profile,
+              avatarUrl: (profile.avatarUrl != null && profile.avatarUrl!.isNotEmpty)
+                  ? ref.read(apiClientProvider).resolveUrl(profile.avatarUrl!)
+                  : null,
+              uploadingAvatar: _uploadingAvatar,
+              onChangeAvatar: profile.isSignedIn ? _pickAndUploadAvatar : null,
               settings: settings,
               desktop: _isDesktop,
               onLogin: () => context.go('/login?next=/contribute'),
@@ -228,6 +235,42 @@ class _ContributeViewState extends ConsumerState<ContributeView> {
             ),
           ],
         );
+  }
+
+  Future<void> _pickAndUploadAvatar() async {
+    if (_uploadingAvatar) return;
+    final picked = await FilePicker.pickFiles(
+      type: FileType.image,
+      withData: true,
+    );
+    if (picked == null || picked.files.isEmpty || !mounted) return;
+    final file = picked.files.single;
+    final bytes = file.bytes;
+    if (bytes == null || bytes.isEmpty) {
+      _show('Không đọc được ảnh đã chọn.', tone: AppFeedbackTone.error);
+      return;
+    }
+    setState(() => _uploadingAvatar = true);
+    try {
+      final api = ref.read(apiClientProvider);
+      final (user, avatarUrl) = await api.guard(
+        api.uploadAvatar(bytes: bytes, filename: file.name),
+      );
+      await ref.read(sessionProfileProvider.notifier).save(
+            id: user.id,
+            displayName: user.displayName,
+            email: user.email,
+            role: user.role,
+            avatarUrl: avatarUrl ?? '',
+          );
+      if (!mounted) return;
+      _show('Đã cập nhật ảnh đại diện!', tone: AppFeedbackTone.success);
+    } catch (error) {
+      if (!mounted) return;
+      _show('Không thể đổi ảnh đại diện: $error', tone: AppFeedbackTone.error);
+    } finally {
+      if (mounted) setState(() => _uploadingAvatar = false);
+    }
   }
 
   List<Contribution> _filterRows(List<Contribution> rows) {
@@ -1430,6 +1473,9 @@ class _DetailBlock extends StatelessWidget {
 class _ProfileHeader extends StatelessWidget {
   const _ProfileHeader({
     required this.profile,
+    this.avatarUrl,
+    this.uploadingAvatar = false,
+    this.onChangeAvatar,
     required this.settings,
     required this.desktop,
     required this.onLogin,
@@ -1444,6 +1490,9 @@ class _ProfileHeader extends StatelessWidget {
   });
 
   final SessionProfile profile;
+  final String? avatarUrl;
+  final bool uploadingAvatar;
+  final VoidCallback? onChangeAvatar;
   final SettingsState settings;
   final bool desktop;
   final VoidCallback onLogin;
@@ -1474,15 +1523,53 @@ class _ProfileHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 26,
-                backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.14),
-                child: Text(
-                  profile.isSignedIn ? profile.initials : '?',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: theme.colorScheme.primary,
+              Tooltip(
+                message: onChangeAvatar != null ? 'Đổi ảnh đại diện' : '',
+                child: InkWell(
+                  onTap: uploadingAvatar ? null : onChangeAvatar,
+                  borderRadius: BorderRadius.circular(32),
+                  child: Stack(
+                    children: [
+                      CircleAvatar(
+                        radius: 26,
+                        backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.14),
+                        backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl!) : null,
+                        child: uploadingAvatar
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : (avatarUrl != null
+                                  ? null
+                                  : Text(
+                                      profile.isSignedIn ? profile.initials : '?',
+                                      style: TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w800,
+                                        color: theme.colorScheme.primary,
+                                      ),
+                                    )),
+                      ),
+                      if (onChangeAvatar != null)
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primary,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: surfaceColor, width: 1.5),
+                            ),
+                            child: const Icon(
+                              Icons.camera_alt,
+                              size: 11,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),

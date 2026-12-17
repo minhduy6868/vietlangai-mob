@@ -7,12 +7,14 @@ class SessionProfile {
     this.displayName,
     this.email,
     this.role,
+    this.avatarUrl,
   });
 
   final String? id;
   final String? displayName;
   final String? email;
   final String? role;
+  final String? avatarUrl;
 
   bool get isSignedIn =>
       (displayName != null && displayName!.trim().isNotEmpty) ||
@@ -63,6 +65,7 @@ class SessionProfileStore {
       displayName: _prefs.getString('profile_display_name'),
       email: _prefs.getString('profile_email'),
       role: _prefs.getString('profile_role'),
+      avatarUrl: _prefs.getString('profile_avatar_url'),
     );
   }
 
@@ -71,6 +74,7 @@ class SessionProfileStore {
     String? displayName,
     String? email,
     String? role,
+    String? avatarUrl,
   }) async {
     if (id != null) {
       await _prefs.setString('profile_id', id.trim());
@@ -84,6 +88,13 @@ class SessionProfileStore {
     if (role != null) {
       await _prefs.setString('profile_role', role.trim());
     }
+    if (avatarUrl != null) {
+      if (avatarUrl.trim().isEmpty) {
+        await _prefs.remove('profile_avatar_url');
+      } else {
+        await _prefs.setString('profile_avatar_url', avatarUrl.trim());
+      }
+    }
   }
 
   Future<void> clear() async {
@@ -91,6 +102,7 @@ class SessionProfileStore {
     await _prefs.remove('profile_display_name');
     await _prefs.remove('profile_email');
     await _prefs.remove('profile_role');
+    await _prefs.remove('profile_avatar_url');
   }
 }
 
@@ -111,12 +123,14 @@ class SessionProfileNotifier extends Notifier<SessionProfile> {
     String? displayName,
     String? email,
     String? role,
+    String? avatarUrl,
   }) async {
     await ref.read(sessionProfileStoreProvider).save(
           id: id,
           displayName: displayName,
           email: email,
           role: role,
+          avatarUrl: avatarUrl,
         );
     state = ref.read(sessionProfileStoreProvider).read();
   }

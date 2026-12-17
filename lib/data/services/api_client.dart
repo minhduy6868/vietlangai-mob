@@ -170,6 +170,27 @@ class ApiClient {
     return UserProfile.fromJson(response.data!);
   }
 
+  Future<(UserProfile, String?)> meWithAvatar() async {
+    final response = await _dio.get<Map<String, dynamic>>('/v1/auth/me');
+    final data = response.data!;
+    return (UserProfile.fromJson(data), data['avatar_url'] as String?);
+  }
+
+  Future<(UserProfile, String?)> uploadAvatar({
+    required List<int> bytes,
+    required String filename,
+  }) async {
+    final form = FormData.fromMap({
+      'file': MultipartFile.fromBytes(bytes, filename: filename),
+    });
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/v1/auth/avatar',
+      data: form,
+    );
+    final data = response.data!;
+    return (UserProfile.fromJson(data), data['avatar_url'] as String?);
+  }
+
   Future<Map<String, dynamic>> adminStats() async {
     final response = await _dio.get<Map<String, dynamic>>('/v1/admin/stats');
     return response.data!;

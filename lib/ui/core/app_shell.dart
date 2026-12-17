@@ -107,6 +107,10 @@ class _AppShellState extends ConsumerState<AppShell> {
             child: Builder(
               builder: (context) {
                 final profile = ref.watch(sessionProfileProvider);
+                final avatarUrl = (profile.avatarUrl != null &&
+                        profile.avatarUrl!.isNotEmpty)
+                    ? ref.read(apiClientProvider).resolveUrl(profile.avatarUrl!)
+                    : null;
                 return InkWell(
                   borderRadius: BorderRadius.circular(20),
                   onTap: () => context.push(profile.isSignedIn ? '/settings' : '/login'),
@@ -115,14 +119,19 @@ class _AppShellState extends ConsumerState<AppShell> {
                       CircleAvatar(
                         radius: 17,
                         backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
-                        child: Text(
-                          profile.isSignedIn ? profile.initials : '?',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
+                        backgroundImage: avatarUrl != null
+                            ? NetworkImage(avatarUrl)
+                            : null,
+                        child: avatarUrl != null
+                            ? null
+                            : Text(
+                                profile.isSignedIn ? profile.initials : '?',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
                       ),
                       Positioned(
                         right: 0,

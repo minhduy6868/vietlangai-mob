@@ -290,46 +290,58 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
         final viToEthnic = !isAutoSource && sourceLang!.code == 'vi';
         final quickLanguages = rows.where((r) => r.code != 'vi').toList();
 
+        final isCompact = width < 520;
         final matrixBar = Card(
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.all(isCompact ? 11 : 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                Row(
                   children: [
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: MediaQuery.sizeOf(context).width >= 520
-                            ? 360
-                            : MediaQuery.sizeOf(context).width - 64,
-                      ),
+                    Expanded(
                       child: Text(
-                        'Chọn nhanh ngôn ngữ đối chiếu với Tiếng Việt',
+                        isCompact
+                            ? 'Ngôn ngữ đối chiếu'
+                            : 'Chọn nhanh ngôn ngữ đối chiếu với Tiếng Việt',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.labelLarge?.copyWith(
+                          fontSize: isCompact ? 12.5 : 14,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     FilledButton.tonalIcon(
+                      style: isCompact
+                          ? FilledButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              minimumSize: const Size(0, 34),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            )
+                          : null,
                       onPressed: _swapLanguages,
-                      icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                      icon: Icon(
+                        Icons.swap_horiz_rounded,
+                        size: isCompact ? 15 : 18,
+                      ),
                       label: Text(
                         isAutoSource
                             ? 'Tự động → ${displayName(targetLang)}'
                             : (viToEthnic ? 'Việt → Dân tộc' : 'Dân tộc → Việt'),
-                        style: const TextStyle(
-                          fontSize: 12,
+                        style: TextStyle(
+                          fontSize: isCompact ? 11.5 : 12,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: isCompact ? 8 : 10),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -471,7 +483,12 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                    padding: EdgeInsets.fromLTRB(
+                      isCompact ? 12 : 16,
+                      isCompact ? 10 : 14,
+                      isCompact ? 12 : 16,
+                      isCompact ? 10 : 12,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -492,12 +509,15 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                               tooltip: 'Đổi chiều',
                               visualDensity: VisualDensity.compact,
                               padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(
-                                minWidth: 40,
-                                minHeight: 40,
+                              constraints: BoxConstraints(
+                                minWidth: isCompact ? 34 : 40,
+                                minHeight: isCompact ? 34 : 40,
                               ),
                               onPressed: _swapLanguages,
-                              icon: const Icon(Icons.swap_horiz_rounded),
+                              icon: Icon(
+                                Icons.swap_horiz_rounded,
+                                size: isCompact ? 19 : 22,
+                              ),
                             ),
                             Expanded(
                               child: _buildLanguageSelectorPill(
@@ -512,14 +532,18 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: isCompact ? 6 : 8),
                         TextField(
                           controller: _textController,
-                          minLines: 4,
-                          maxLines: 7,
-                          style: const TextStyle(fontSize: 16.5, height: 1.45),
+                          minLines: isCompact ? 3 : 4,
+                          maxLines: isCompact ? 6 : 7,
+                          style: TextStyle(
+                            fontSize: isCompact ? 15 : 16.5,
+                            height: 1.42,
+                          ),
                           decoration: InputDecoration(
                             hintText: l10n.enterText,
+                            hintStyle: TextStyle(fontSize: isCompact ? 14.5 : 16),
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
@@ -527,7 +551,7 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                             contentPadding: EdgeInsets.zero,
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        SizedBox(height: isCompact ? 6 : 10),
                         Row(
                           children: [
                             IconButton(

@@ -402,6 +402,18 @@ class _LearnListViewState extends ConsumerState<LearnListView> {
                       lesson: selectedLesson,
                       languageName: langLabel,
                       profile: profile,
+                      cards: cards,
+                      cardIndex: cardIndex,
+                      flipped: _flipped,
+                      favoriteIds: _favoriteIds,
+                      frontIsNative: _frontIsNative,
+                      onFlip: () => setState(() => _flipped = !_flipped),
+                      onPrev: () => _goCard(cardIndex - 1, cards.length),
+                      onNext: () => _goCard(cardIndex + 1, cards.length),
+                      onShuffle: () => _shuffleDeck(cards),
+                      onToggleFavorite: _toggleFavorite,
+                      ttsUrl: (text, lang) =>
+                          ref.read(apiClientProvider).ttsUrl(text: text, lang: lang),
                       onStartFlashcards: () => setState(() => _lessonTab = 'flashcards'),
                       onOpenQuiz: () => context.go('/learn/${selectedLesson.id}'),
                       onOpenHeritage: profile == null
@@ -2292,6 +2304,17 @@ class _LessonCultureGuide extends ConsumerWidget {
     required this.lesson,
     required this.languageName,
     required this.profile,
+    required this.cards,
+    required this.cardIndex,
+    required this.flipped,
+    required this.favoriteIds,
+    required this.frontIsNative,
+    required this.onFlip,
+    required this.onPrev,
+    required this.onNext,
+    required this.onShuffle,
+    required this.onToggleFavorite,
+    required this.ttsUrl,
     required this.onStartFlashcards,
     required this.onOpenQuiz,
     required this.onOpenHeritage,
@@ -2300,6 +2323,17 @@ class _LessonCultureGuide extends ConsumerWidget {
   final Lesson lesson;
   final String languageName;
   final EthnicProfile? profile;
+  final List<_FlashCard> cards;
+  final int cardIndex;
+  final bool flipped;
+  final Set<String> favoriteIds;
+  final bool frontIsNative;
+  final VoidCallback onFlip;
+  final VoidCallback onPrev;
+  final VoidCallback onNext;
+  final VoidCallback onShuffle;
+  final ValueChanged<String> onToggleFavorite;
+  final String Function(String text, String lang) ttsUrl;
   final VoidCallback onStartFlashcards;
   final VoidCallback onOpenQuiz;
   final VoidCallback? onOpenHeritage;
@@ -2444,6 +2478,24 @@ class _LessonCultureGuide extends ConsumerWidget {
                         HeritageVideoPlayer(url: videoUrl),
                       ],
                     ),
+                  ),
+                ],
+                if (cards.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  _InlineFlashcardStudio(
+                    cards: cards,
+                    cardIndex: cardIndex,
+                    flipped: flipped,
+                    favoriteIds: favoriteIds,
+                    frontIsNative: frontIsNative,
+                    languageName: languageName,
+                    onFlip: onFlip,
+                    onPrev: onPrev,
+                    onNext: onNext,
+                    onShuffle: onShuffle,
+                    onToggleFavorite: onToggleFavorite,
+                    ttsUrl: ttsUrl,
+                    onOpenFullStudio: onStartFlashcards,
                   ),
                 ],
                 if (profile != null) ...[
@@ -2592,6 +2644,190 @@ class _GuideInfoCard extends StatelessWidget {
               height: 1.5,
               color: theme.colorScheme.onSurface.withValues(alpha: 0.78),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InlineFlashcardStudio extends StatelessWidget {
+  const _InlineFlashcardStudio({
+    required this.cards,
+    required this.cardIndex,
+    required this.flipped,
+    required this.favoriteIds,
+    required this.frontIsNative,
+    required this.languageName,
+    required this.onFlip,
+    required this.onPrev,
+    required this.onNext,
+    required this.onShuffle,
+    required this.onToggleFavorite,
+    required this.ttsUrl,
+    required this.onOpenFullStudio,
+  });
+
+  final List<_FlashCard> cards;
+  final int cardIndex;
+  final bool flipped;
+  final Set<String> favoriteIds;
+  final bool frontIsNative;
+  final String languageName;
+  final VoidCallback onFlip;
+  final VoidCallback onPrev;
+  final VoidCallback onNext;
+  final VoidCallback onShuffle;
+  final ValueChanged<String> onToggleFavorite;
+  final String Function(String text, String lang) ttsUrl;
+  final VoidCallback onOpenFullStudio;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final surface = theme.cardTheme.color ?? theme.colorScheme.surface;
+    final border = theme.dividerColor.withValues(alpha: 0.35);
+    final safeIdx = cardIndex.clamp(0, cards.length - 1);
+    final card = cards[safeIdx];
+    final isFav = favoriteIds.contains(card.phrase.id);
+    final showNative = frontIsNative ? !flipped : flipped;
+    final mainText = showNative ? card.phrase.nativeText : card.phrase.viText;
+    final subText = showNative
+        ? 'Chạm thẻ để xem nghĩa Tiếng Việt'
+        : card.phrase.enText;
+    final langBadge = showNative ? languageName : 'Tiếng Việt';
+    final ttsLang = showNative ? card.lesson.languageCode : 'vi';
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.style, size: 20, color: theme.colorScheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Thẻ ghi nhớ tương tác (${safeIdx + 1}/${cards.length})',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: onOpenFullStudio,
+                child: const Text('Mở toàn màn hình →'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          InkWell(
+            onTap: onFlip,
+            borderRadius: BorderRadius.circular(16),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+              decoration: BoxDecoration(
+                color: flipped
+                    ? theme.colorScheme.secondary.withValues(alpha: 0.08)
+                    : theme.colorScheme.primary.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: flipped
+                      ? theme.colorScheme.secondary.withValues(alpha: 0.35)
+                      : theme.colorScheme.primary.withValues(alpha: 0.3),
+                ),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surface,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: border),
+                        ),
+                        child: Text(
+                          langBadge,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      SpeechPlayButton(
+                        enabled: mainText.trim().isNotEmpty,
+                        tooltip: 'Nghe phát âm',
+                        buildUrl: () => ttsUrl(mainText, ttsLang),
+                      ),
+                      IconButton(
+                        tooltip: isFav ? 'Bỏ gắn sao' : 'Gắn sao',
+                        onPressed: () => onToggleFavorite(card.phrase.id),
+                        icon: Icon(
+                          isFav ? Icons.star : Icons.star_border,
+                          color: isFav ? const Color(0xFFD97706) : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    mainText,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    subText,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              OutlinedButton.icon(
+                onPressed: safeIdx > 0 ? onPrev : null,
+                icon: const Icon(Icons.chevron_left, size: 18),
+                label: const Text('Trước'),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                tooltip: 'Xáo trộn thẻ',
+                onPressed: onShuffle,
+                icon: const Icon(Icons.shuffle),
+              ),
+              const Spacer(),
+              FilledButton.icon(
+                onPressed: safeIdx < cards.length - 1 ? onNext : onFlip,
+                icon: Icon(
+                  safeIdx < cards.length - 1 ? Icons.chevron_right : Icons.flip,
+                  size: 18,
+                ),
+                label: Text(safeIdx < cards.length - 1 ? 'Tiếp theo' : 'Lật thẻ'),
+              ),
+            ],
           ),
         ],
       ),
