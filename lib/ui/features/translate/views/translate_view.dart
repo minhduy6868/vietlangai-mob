@@ -5,14 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:ngon_sac_viet/l10n/app_localizations.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../data/local_store.dart';
-import '../../../../data/services/ocr_engine.dart';
 import '../../../../data/wiring.dart';
 import '../../../../domain/language_order.dart';
 import '../../../../domain/models/models.dart';
-import '../../../../domain/recognize_text.dart';
 import '../../../app_providers.dart';
 import '../../../core/app_feedback.dart';
 import '../../../core/speech_play_button.dart';
@@ -1073,96 +1072,112 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  targetName,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: theme.colorScheme.primary,
-                  ),
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        targetName,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                    if (detectedSourceName != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.secondary.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          'Đã nhận diện: $detectedSourceName',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.secondary,
+                          ),
+                        ),
+                      ),
+                    if (engineName.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surface.withValues(alpha: 0.7),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          engineName,
+                          style: theme.textTheme.labelSmall,
+                        ),
+                      ),
+                    if (translation.fromGlossary)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.secondary.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          'OFFLINE',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: theme.colorScheme.secondary,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              if (detectedSourceName != null) ...[
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.secondary.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    'Đã nhận diện: $detectedSourceName',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.secondary,
+              const SizedBox(width: 4),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                    padding: EdgeInsets.zero,
+                    tooltip: 'Phóng to cho người đối diện',
+                    icon: const Icon(Icons.fullscreen, size: 19),
+                    onPressed: () => _showFullScreenTranslation(
+                      resultText: resultText,
+                      targetName: targetName,
+                      targetCode: targetCode,
                     ),
                   ),
-                ),
-              ],
-              if (engineName.isNotEmpty) ...[
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surface.withValues(alpha: 0.7),
-                    borderRadius: BorderRadius.circular(6),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                    padding: EdgeInsets.zero,
+                    tooltip: 'Sao chép',
+                    icon: const Icon(Icons.copy_rounded, size: 17),
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: resultText));
+                      _show('Đã sao chép kết quả', tone: AppFeedbackTone.success);
+                    },
                   ),
-                  child: Text(
-                    engineName,
-                    style: theme.textTheme.labelSmall,
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                    padding: EdgeInsets.zero,
+                    tooltip: 'Chia sẻ',
+                    icon: const Icon(Icons.share_outlined, size: 17),
+                    onPressed: () => _shareTranslation(resultText),
                   ),
-                ),
-              ],
-              const Spacer(),
-              if (translation.fromGlossary)
-                Container(
-                  margin: const EdgeInsets.only(right: 6),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.secondary.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    'OFFLINE',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      color: theme.colorScheme.secondary,
-                    ),
-                  ),
-                ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                tooltip: 'Phóng to cho người đối diện',
-                icon: const Icon(Icons.fullscreen, size: 19),
-                onPressed: () => _showFullScreenTranslation(
-                  resultText: resultText,
-                  targetName: targetName,
-                  targetCode: targetCode,
-                ),
-              ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                tooltip: 'Sao chép',
-                icon: const Icon(Icons.copy_rounded, size: 18),
-                onPressed: () {
-                  Clipboard.setData(ClipboardData(text: resultText));
-                  _show('Đã sao chép kết quả', tone: AppFeedbackTone.success);
-                },
-              ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                tooltip: 'Chia sẻ',
-                icon: const Icon(Icons.share_outlined, size: 18),
-                onPressed: () => _shareTranslation(resultText),
+                ],
               ),
             ],
           ),
@@ -1664,40 +1679,37 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
     await _scanImage(l10n, source);
   }
 
-  Future<String?> _tryOnDeviceOcr(String path, List<int> bytes) async {
-    if (kIsWeb) return null;
-    final engine = MlKitHolder.engine;
-    if (engine is UnavailableOcrEngine) return null;
-    try {
-      if (path.isNotEmpty) {
-        final page = await RecognizeTextUseCase(engine).call(path);
-        return page.text;
-      }
-      final page = await RecognizeTextUseCase(engine).fromBytes(bytes);
-      return page.text;
-    } on OcrEmptyException {
-      return null;
-    } on UnsupportedError {
-      return null;
-    } catch (_) {
-      return null;
-    }
-  }
-
   Future<void> _scanImage(AppLocalizations l10n, ImageSource source) async {
+    if (!kIsWeb && source == ImageSource.camera) {
+      final perm = await Permission.camera.request();
+      if (!mounted) return;
+      if (!perm.isGranted) {
+        _show(
+          perm.isPermanentlyDenied
+              ? 'Cần bật quyền Camera trong Cài đặt ứng dụng để chụp ảnh quét chữ.'
+              : 'Chưa được cấp quyền Camera để chụp ảnh.',
+          tone: AppFeedbackTone.error,
+        );
+        if (perm.isPermanentlyDenied) {
+          await openAppSettings();
+        }
+        return;
+      }
+    }
+
     final picker = ImagePicker();
     final XFile? shot;
     try {
       shot = await picker.pickImage(
         source: source,
-        imageQuality: 92,
-        maxWidth: 2048,
-        maxHeight: 2048,
+        imageQuality: 90,
+        maxWidth: 1920,
+        maxHeight: 1920,
         preferredCameraDevice: CameraDevice.rear,
       );
-    } catch (_) {
+    } catch (err) {
       if (!mounted) return;
-      _show(l10n.ocrUnavailable, tone: AppFeedbackTone.error);
+      _show('Không mở được camera/thư viện ảnh ($err)', tone: AppFeedbackTone.error);
       return;
     }
     if (shot == null || !mounted) return;
@@ -1711,17 +1723,9 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
       return;
     }
 
+    // Use live Server EasyOCR (supports Vietnamese + ethnic Latin diacritics cleanly
+    // without relying on stripped ML Kit native .so libraries in the sideload APK).
     final filename = _imageFilename(shot);
-    final localText = await _tryOnDeviceOcr(shot.path, bytes);
-    if (localText != null && localText.isNotEmpty) {
-      _textController.text = localText;
-      await ref
-          .read(translateViewModelProvider.notifier)
-          .translate(localText, sourceLang, targetLang);
-      if (mounted) await _loadHistory();
-      return;
-    }
-
     final result = await ref
         .read(translateViewModelProvider.notifier)
         .translateImage(
@@ -1762,8 +1766,4 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
   void _show(String message, {AppFeedbackTone tone = AppFeedbackTone.info}) {
     showAppSnack(context, message, tone: tone);
   }
-}
-
-class MlKitHolder {
-  static final OcrEngine engine = createOcrEngine();
 }

@@ -27,7 +27,7 @@ jobs:
           flutter test
       - name: Build web release
         run: |
-          flutter build web --release --base-href /app/ --dart-define="API_BASE="
+          flutter build web --release --pwa-strategy=none --base-href /app/ --dart-define="API_BASE="
           rm -rf build/site
           mkdir -p build/site/app build/site/downloads
           cp -R landing/* build/site/
