@@ -24,10 +24,18 @@ jobs:
         run: |
           flutter build web --release --base-href /app/ --dart-define="API_BASE="
           rm -rf build/site
-          mkdir -p build/site/app
+          mkdir -p build/site/app build/site/downloads
           cp -R landing/* build/site/
           cp -R build/web/* build/site/app/
-      - name: Deploy Landing & Flutter Web to EC2 Nginx
+      - name: Build Android arm64 release APK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          flutter build apk --release --target-platform=android-arm64 \
+            --split-debug-info=build/app/symbols --obfuscate \
+            --dart-define="API_BASE=https://ngonsacviet.ourvibe.tech"
+          cp build/app/outputs/flutter-apk/app-release.apk build/site/downloads/ngonsacviet-arm64.apk
+          ls -lh build/site/downloads/ngonsacviet-arm64.apk
+      - name: Deploy Landing, Flutter Web & APK to EC2 Nginx
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
@@ -46,7 +54,7 @@ jobs:
           ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_ec2 "${USER_NAME}@${EC2_HOST}" '
             set -e
             sudo mkdir -p /var/www/vietlangai/downloads
-            sudo rsync -a --delete --exclude downloads /tmp/vietlangai-site/ /var/www/vietlangai/
+            sudo rsync -a --delete /tmp/vietlangai-site/ /var/www/vietlangai/
             sudo chown -R www-data:www-data /var/www/vietlangai
             sudo nginx -t && sudo systemctl reload nginx
             rm -rf /tmp/vietlangai-site
