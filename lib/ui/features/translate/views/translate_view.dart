@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -14,6 +16,7 @@ import '../../../../domain/language_order.dart';
 import '../../../../domain/models/models.dart';
 import '../../../app_providers.dart';
 import '../../../core/app_feedback.dart';
+import '../../../core/mic_capture.dart';
 import '../../../core/speech_play_button.dart';
 import '../../../core/web_camera_capture.dart';
 import '../../../core/web_speech_input.dart';
@@ -557,7 +560,7 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
                         Row(
                           children: [
                             IconButton(
-                              tooltip: 'Đọc tệp âm thanh (Whisper ASR)',
+                              tooltip: 'Nói vào micro',
                               onPressed: () => _pickAudioForSpeech(l10n),
                               icon: const Icon(Icons.mic_none_rounded, size: 20),
                             ),
@@ -1464,6 +1467,80 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
     );
   }
 
+  Future<void> _recordFromMic() async {
+    final capture = LiveMicCapture();
+    try {
+      final allowed = await capture.requestPermission();
+      if (!mounted) return;
+      if (!allowed) {
+        _show(
+          'Cần bật quyền Micro để nói.',
+          tone: AppFeedbackTone.error,
+        );
+        final status = await Permission.microphone.status;
+        if (status.isPermanentlyDenied) await openAppSettings();
+        return;
+      }
+      await capture.start();
+      if (!mounted) {
+        await capture.cancel();
+        return;
+      }
+      final keep = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => _MicListeningDialog(capture: capture),
+      );
+      if (keep != true) {
+        await capture.cancel();
+        return;
+      }
+      final bytes = await capture.stop();
+      if (!mounted) return;
+      if (capture.levelSamples > 3 && capture.peak < 0.04) {
+        _show(
+          'Micro không nhận thấy tiếng. Hãy bật quyền micro cho Ngôn Sắc Việt trong Cài đặt Realme, rồi nói gần mic hơn.',
+          tone: AppFeedbackTone.error,
+        );
+        return;
+      }
+      if (bytes == null || bytes.isEmpty) {
+        _show('Không thu được giọng nói. Thử nói lại.', tone: AppFeedbackTone.error);
+        return;
+      }
+      _show('Đang nhận dạng giọng nói...');
+      final res = await ref.read(translateViewModelProvider.notifier).translateSpeech(
+            bytes: bytes,
+            filename: 'speech.m4a',
+            source: _sourceCode ?? 'auto',
+            target: _targetCode ?? 'vi',
+            contentType: 'audio/mp4',
+          );
+      if (!mounted) return;
+      if (res == null) {
+        final err = ref.read(translateViewModelProvider).error;
+        _show(err ?? 'Không nhận dạng được âm thanh.', tone: AppFeedbackTone.error);
+        return;
+      }
+      final recognized = (res.recognizedText ?? '').trim();
+      if (recognized.isEmpty) {
+        final warning = res.warnings.isNotEmpty
+            ? res.warnings.join(' ')
+            : 'Đã thu âm nhưng không nhận ra lời nói.';
+        _show(warning, tone: AppFeedbackTone.error);
+        return;
+      }
+      _textController.text = recognized;
+      await _loadHistory();
+    } catch (err) {
+      await capture.cancel();
+      if (!mounted) return;
+      _show('Không mở được micro ($err)', tone: AppFeedbackTone.error);
+    } finally {
+      await capture.dispose();
+    }
+  }
+
   Future<void> _pickAudioForSpeech(AppLocalizations l10n) async {
     if (kIsWeb && isWebSpeechSupported) {
       final mode = await showModalBottomSheet<String>(
@@ -1517,13 +1594,26 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
       }
     }
 
-    final result = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['wav', 'mp3', 'm4a', 'ogg', 'webm', 'flac', 'mp4'],
-      withData: true,
-    );
-    if (result == null || result.files.isEmpty || !mounted) return;
-    final file = result.files.single;
+    if (!kIsWeb) {
+      await _recordFromMic();
+      return;
+    }
+
+    PlatformFile? file = null;
+    try {
+      final result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['wav', 'mp3', 'm4a', 'ogg', 'webm', 'flac', 'mp4'],
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty || !mounted) return;
+      file = result.files.single;
+    } catch (err) {
+      if (!mounted) return;
+      _show('Không mở được tệp âm thanh ($err)', tone: AppFeedbackTone.error);
+      return;
+    }
+    if (file == null || !mounted) return;
     final bytes = file.bytes;
     if (bytes == null || bytes.isEmpty) {
       _show('Không đọc được tệp âm thanh.', tone: AppFeedbackTone.error);
@@ -1681,18 +1771,27 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
 
   Future<void> _scanImage(AppLocalizations l10n, ImageSource source) async {
     if (!kIsWeb && source == ImageSource.camera) {
-      final perm = await Permission.camera.request();
-      if (!mounted) return;
-      if (!perm.isGranted) {
-        _show(
-          perm.isPermanentlyDenied
-              ? 'Cần bật quyền Camera trong Cài đặt ứng dụng để chụp ảnh quét chữ.'
-              : 'Chưa được cấp quyền Camera để chụp ảnh.',
-          tone: AppFeedbackTone.error,
-        );
-        if (perm.isPermanentlyDenied) {
-          await openAppSettings();
+      try {
+        final perm = await Permission.camera.request();
+        if (!mounted) return;
+        if (!perm.isGranted) {
+          _show(
+            perm.isPermanentlyDenied
+                ? 'Cần bật quyền Camera trong Cài đặt ứng dụng để chụp ảnh quét chữ.'
+                : 'Chưa được cấp quyền Camera để chụp ảnh.',
+            tone: AppFeedbackTone.error,
+          );
+          if (perm.isPermanentlyDenied) {
+            await openAppSettings();
+          }
+          return;
         }
+        // Let the permission dialog finish before image_picker starts the camera.
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        if (!mounted) return;
+      } catch (err) {
+        if (!mounted) return;
+        _show('Không xin được quyền Camera ($err)', tone: AppFeedbackTone.error);
         return;
       }
     }
@@ -1765,5 +1864,68 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
 
   void _show(String message, {AppFeedbackTone tone = AppFeedbackTone.info}) {
     showAppSnack(context, message, tone: tone);
+  }
+}
+
+class _MicListeningDialog extends StatefulWidget {
+  const _MicListeningDialog({required this.capture});
+
+  final LiveMicCapture capture;
+
+  @override
+  State<_MicListeningDialog> createState() => _MicListeningDialogState();
+}
+
+class _MicListeningDialogState extends State<_MicListeningDialog> {
+  StreamSubscription<double>? _levels;
+  double _level = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _levels = widget.capture.watchLevel().listen((level) {
+      if (!mounted) return;
+      setState(() => _level = level);
+    });
+  }
+
+  @override
+  void dispose() {
+    _levels?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hearing = _level > 0.08;
+    return AlertDialog(
+      icon: Icon(Icons.mic, size: 36, color: hearing ? Colors.red : null),
+      title: Text(hearing ? 'Đang nghe thấy tiếng' : 'Đang nghe'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('Nói vào micro phía dưới máy. Thanh càng đầy thì mic càng nghe rõ.'),
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: _level,
+              minHeight: 10,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Hủy'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Dừng và dịch'),
+        ),
+      ],
+    );
   }
 }
