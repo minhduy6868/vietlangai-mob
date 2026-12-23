@@ -64,9 +64,17 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
 
   Future<void> _pickAvatar() async {
     if (_uploading) return;
-    final picked = await FilePicker.pickFiles(type: FileType.image, withData: true);
-    if (picked == null || picked.files.isEmpty || !mounted) return;
-    final file = picked.files.single;
+    PlatformFile? file = null;
+    try {
+      final picked = await FilePicker.pickFiles(type: FileType.image, withData: true);
+      if (picked == null || picked.files.isEmpty || !mounted) return;
+      file = picked.files.single;
+    } catch (e) {
+      if (!mounted) return;
+      showAppSnack(context, 'Không mở được ảnh ($e)', tone: AppFeedbackTone.error);
+      return;
+    }
+    if (file == null) return;
     final bytes = file.bytes;
     if (bytes == null || bytes.isEmpty) return;
     setState(() => _uploading = true);
@@ -573,7 +581,15 @@ class _PrivacyPageState extends ConsumerState<PrivacyPage> {
       setState(() => _micStatus = 'Trên web: quyền micro do trình duyệt quản lý');
       return;
     }
-    final status = await Permission.microphone.status;
+    final PermissionStatus status;
+    try {
+      status = await Permission.microphone.status;
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _micStatus = 'Không kiểm tra được quyền micro ($e)');
+      return;
+    }
+    if (!mounted) return;
     setState(() {
       _micStatus = switch (status) {
         PermissionStatus.granted => 'Đã cấp quyền micro',
@@ -591,7 +607,14 @@ class _PrivacyPageState extends ConsumerState<PrivacyPage> {
       showAppSnack(context, 'Hãy cho phép micro trong hộp thoại của trình duyệt khi dùng Dịch.');
       return;
     }
-    final status = await Permission.microphone.request();
+    final PermissionStatus status;
+    try {
+      status = await Permission.microphone.request();
+    } catch (e) {
+      if (!mounted) return;
+      showAppSnack(context, 'Không mở được quyền micro ($e)', tone: AppFeedbackTone.error);
+      return;
+    }
     await _refreshMic();
     if (!mounted) return;
     if (status.isGranted) {

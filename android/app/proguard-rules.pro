@@ -6,6 +6,15 @@
 -keep class io.flutter.** { *; }
 -keep class io.flutter.plugins.** { *; }
 
+# Camera, gallery, and audio file pickers. Release minify otherwise strips
+# the classes that launch the system camera and document UI.
+-keep class io.flutter.plugins.imagepicker.** { *; }
+-keep class com.mr.flutter.plugin.filepicker.** { *; }
+-keep class com.baseflow.permissionhandler.** { *; }
+-keep class com.llfbandit.record.** { *; }
+-keep class androidx.core.content.FileProvider { *; }
+-keep class * extends androidx.core.content.FileProvider { *; }
+
 # Optional ML Kit script packs are not bundled.
 -dontwarn com.google.mlkit.vision.text.chinese.**
 -dontwarn com.google.mlkit.vision.text.devanagari.**
