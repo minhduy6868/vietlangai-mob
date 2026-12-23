@@ -64,7 +64,7 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
 
   Future<void> _pickAvatar() async {
     if (_uploading) return;
-    PlatformFile? file = null;
+    final PlatformFile file;
     try {
       final picked = await FilePicker.pickFiles(type: FileType.image, withData: true);
       if (picked == null || picked.files.isEmpty || !mounted) return;
@@ -74,7 +74,6 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
       showAppSnack(context, 'Không mở được ảnh ($e)', tone: AppFeedbackTone.error);
       return;
     }
-    if (file == null) return;
     final bytes = file.bytes;
     if (bytes == null || bytes.isEmpty) return;
     setState(() => _uploading = true);

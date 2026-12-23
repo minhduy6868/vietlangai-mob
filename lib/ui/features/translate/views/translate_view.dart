@@ -1599,7 +1599,7 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
       return;
     }
 
-    PlatformFile? file = null;
+    final PlatformFile file;
     try {
       final result = await FilePicker.pickFiles(
         type: FileType.custom,
@@ -1613,7 +1613,7 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
       _show('Không mở được tệp âm thanh ($err)', tone: AppFeedbackTone.error);
       return;
     }
-    if (file == null || !mounted) return;
+    if (!mounted) return;
     final bytes = file.bytes;
     if (bytes == null || bytes.isEmpty) {
       _show('Không đọc được tệp âm thanh.', tone: AppFeedbackTone.error);

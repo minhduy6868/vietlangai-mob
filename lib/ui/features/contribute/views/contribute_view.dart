@@ -239,7 +239,7 @@ class _ContributeViewState extends ConsumerState<ContributeView> {
 
   Future<void> _pickAndUploadAvatar() async {
     if (_uploadingAvatar) return;
-    PlatformFile? file = null;
+    final PlatformFile file;
     try {
       final picked = await FilePicker.pickFiles(
         type: FileType.image,
@@ -252,7 +252,6 @@ class _ContributeViewState extends ConsumerState<ContributeView> {
       _show('Không mở được ảnh ($e)', tone: AppFeedbackTone.error);
       return;
     }
-    if (file == null) return;
     final bytes = file.bytes;
     if (bytes == null || bytes.isEmpty) {
       _show('Không đọc được ảnh đã chọn.', tone: AppFeedbackTone.error);
