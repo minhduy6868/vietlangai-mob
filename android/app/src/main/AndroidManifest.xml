@@ -64,5 +64,8 @@
             <action android:name="android.intent.action.PICK"/>
             <data android:mimeType="*/*"/>
         </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
+        </intent>
     </queries>
 </manifest>

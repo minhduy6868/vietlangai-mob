@@ -17,6 +17,7 @@ import '../../../../domain/models/models.dart';
 import '../../../app_providers.dart';
 import '../../../core/app_feedback.dart';
 import '../../../core/mic_capture.dart';
+import '../../../core/native_speech_input.dart';
 import '../../../core/speech_play_button.dart';
 import '../../../core/web_camera_capture.dart';
 import '../../../core/web_speech_input.dart';
@@ -1595,7 +1596,27 @@ class _TranslateViewState extends ConsumerState<TranslateView> {
     }
 
     if (!kIsWeb) {
-      await _recordFromMic();
+      final spoken = await captureSpeechFromNativeMic(
+        context,
+        sourceCode: _sourceCode ?? 'vi',
+      );
+      if (!mounted) return;
+      if (spoken == kFallbackWhisperSentinel) {
+        await _recordFromMic();
+        return;
+      }
+      if (spoken == null || spoken.trim().isEmpty) return;
+      final clean = spoken.trim();
+      _textController.text = clean;
+      setState(() {
+        if (_sourceCode == null || _sourceCode == 'auto') {
+          _sourceCode = 'vi';
+        }
+        if (_targetCode == _sourceCode) {
+          _targetCode = 'bdq';
+        }
+      });
+      await _runTranslate(clean);
       return;
     }
 
